@@ -1,0 +1,165 @@
+# Generator tiers, lowest first. A gen drops its drop every config.yml drop-interval-ticks while the owner is online.
+#   block:        the gen block (must be a placeable block)
+#   upgrade-cost: price to upgrade to the next tier (sneak + right-click the gen, or Upgrade All in /gens)
+#   drop:         the item it drops (an item section: material, name, lore, item-model...); drop.value = sell price
+# {value} in the drop lore = its sell price. Keep the tier numbers: placed gens and drops store them.
+
+gen-item:
+  name: "{name} &7Generator"
+  lore:
+    - "&7Drops: &a${value}&7 each"
+    - "&7Upgrade: &a${cost}&7 to {next}"
+    - ""
+    - "&8Place it down. Sneak + right-click to upgrade."
+
+tiers:
+  1:
+    name: "&#A0784B&lMud"
+    block: PACKED_MUD
+    upgrade-cost: 96
+    drop: { material: WHEAT_SEEDS, name: "&#A0784BMud Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 1 }
+  2:
+    name: "&#B08850&lOak"
+    block: OAK_PLANKS
+    upgrade-cost: 144
+    drop: { material: STICK, name: "&#B08850Oak Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 1.6 }
+  3:
+    name: "&#AAAAAA&lStone"
+    block: STONE
+    upgrade-cost: 222
+    drop: { material: FLINT, name: "&#AAAAAAStone Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 2.4 }
+  4:
+    name: "&#555555&lCoal"
+    block: COAL_ORE
+    upgrade-cost: 348
+    drop: { material: COAL, name: "&#555555Coal Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 3.7 }
+  5:
+    name: "&#E07B4F&lCopper"
+    block: COPPER_ORE
+    upgrade-cost: 534
+    drop: { material: RAW_COPPER, name: "&#E07B4FCopper Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 5.8 }
+  6:
+    name: "&#D8C2B0&lIron"
+    block: IRON_ORE
+    upgrade-cost: 840
+    drop: { material: RAW_IRON, name: "&#D8C2B0Iron Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 8.9 }
+  7:
+    name: "&#3F6FE0&lLapis"
+    block: LAPIS_ORE
+    upgrade-cost: 1260
+    drop: { material: LAPIS_LAZULI, name: "&#3F6FE0Lapis Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 14 }
+  8:
+    name: "&#E03A3A&lRedstone"
+    block: REDSTONE_ORE
+    upgrade-cost: 1980
+    drop: { material: REDSTONE, name: "&#E03A3ARedstone Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 21 }
+  9:
+    name: "&#FFD24A&lGold"
+    block: GOLD_ORE
+    upgrade-cost: 3120
+    drop: { material: RAW_GOLD, name: "&#FFD24AGold Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 33 }
+  10:
+    name: "&#F2EDE6&lQuartz"
+    block: NETHER_QUARTZ_ORE
+    upgrade-cost: 4800
+    drop: { material: QUARTZ, name: "&#F2EDE6Quartz Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 52 }
+  11:
+    name: "&#5BE0E0&lDiamond"
+    block: DIAMOND_ORE
+    upgrade-cost: 7440
+    drop: { material: DIAMOND, name: "&#5BE0E0Diamond Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 80 }
+  12:
+    name: "&#3CE07A&lEmerald"
+    block: EMERALD_ORE
+    upgrade-cost: 11520
+    drop: { material: EMERALD, name: "&#3CE07AEmerald Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 124 }
+  13:
+    name: "&#B07CFF&lAmethyst"
+    block: AMETHYST_BLOCK
+    upgrade-cost: 17880
+    drop: { material: AMETHYST_SHARD, name: "&#B07CFFAmethyst Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 192 }
+  14:
+    name: "&#5BC8B0&lPrismarine"
+    block: PRISMARINE
+    upgrade-cost: 27720
+    drop: { material: PRISMARINE_SHARD, name: "&#5BC8B0Prismarine Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 298 }
+  15:
+    name: "&#5A3C8C&lObsidian"
+    block: OBSIDIAN
+    upgrade-cost: 42960
+    drop: { material: ECHO_SHARD, name: "&#5A3C8CObsidian Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 462 }
+  16:
+    name: "&#FFE08A&lGlowstone"
+    block: GLOWSTONE
+    upgrade-cost: 66600
+    drop: { material: GLOWSTONE_DUST, name: "&#FFE08AGlowstone Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 716 }
+  17:
+    name: "&#7CE07C&lSlime"
+    block: SLIME_BLOCK
+    upgrade-cost: 103200
+    drop: { material: SLIME_BALL, name: "&#7CE07CSlime Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 1110 }
+  18:
+    name: "&#FFB347&lHoney"
+    block: HONEYCOMB_BLOCK
+    upgrade-cost: 160020
+    drop: { material: HONEYCOMB, name: "&#FFB347Honey Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 1720 }
+  19:
+    name: "&#FF7CC8&lCherry"
+    block: CHERRY_PLANKS
+    upgrade-cost: 247980
+    drop: { material: PINK_DYE, name: "&#FF7CC8Cherry Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 2667 }
+  20:
+    name: "&#9CD6FF&lIce"
+    block: BLUE_ICE
+    upgrade-cost: 384420
+    drop: { material: SNOWBALL, name: "&#9CD6FFIce Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 4133 }
+  21:
+    name: "&#FF6B3D&lMagma"
+    block: MAGMA_BLOCK
+    upgrade-cost: 595800
+    drop: { material: MAGMA_CREAM, name: "&#FF6B3DMagma Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 6407 }
+  22:
+    name: "&#C68CE0&lPurpur"
+    block: PURPUR_BLOCK
+    upgrade-cost: 923520
+    drop: { material: POPPED_CHORUS_FRUIT, name: "&#C68CE0Purpur Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 9930 }
+  23:
+    name: "&#8C5A4B&lAncient"
+    block: ANCIENT_DEBRIS
+    upgrade-cost: 1431480
+    drop: { material: NETHERITE_SCRAP, name: "&#8C5A4BAncient Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 15392 }
+  24:
+    name: "&#6E6070&lNetherite"
+    block: NETHERITE_BLOCK
+    upgrade-cost: 2218740
+    drop: { material: NETHERITE_INGOT, name: "&#6E6070Netherite Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 23858 }
+  25:
+    name: "&#1E5A6E&lSculk"
+    block: SCULK
+    upgrade-cost: 3439080
+    drop: { material: SCULK_VEIN, name: "&#1E5A6ESculk Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 36979 }
+  26:
+    name: "&#A05AFF&lCrying"
+    block: CRYING_OBSIDIAN
+    upgrade-cost: 5330580
+    drop: { material: GHAST_TEAR, name: "&#A05AFFCrying Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 57318 }
+  27:
+    name: "&#9CFFF2&lStarlight"
+    block: DIAMOND_BLOCK
+    upgrade-cost: 8262420
+    drop: { material: NETHER_STAR, name: "&#9CFFF2Starlight Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 88843 }
+  28:
+    name: "&#C83CFF&lEnd"
+    block: END_STONE_BRICKS
+    upgrade-cost: 12806760
+    drop: { material: DRAGON_BREATH, name: "&#C83CFFEnd Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 137707 }
+  29:
+    name: "&#BFF7FF&lHeavenly"
+    block: SEA_LANTERN
+    upgrade-cost: 19850460
+    drop: { material: HEART_OF_THE_SEA, name: "&#BFF7FFHeavenly Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 213446 }
+  30:
+    name: "&#FFB347&lSlotMC"
+    block: GILDED_BLACKSTONE
+    upgrade-cost: 0
+    drop: { material: TOTEM_OF_UNDYING, name: "&#FFB347SlotMC Drop", lore: ["&7Sells for &a${value}", "&8/sell"], value: 330841 }

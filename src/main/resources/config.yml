@@ -1,0 +1,112 @@
+# SlotGens. Generator tiers (blocks, drops, prices) are in gens.yml. /gensadmin reload applies both files.
+
+# How often every gen drops one item, in ticks (20 = 1 second). Gens only drop while their owner is online.
+drop-interval-ticks: 60
+# A gen piles its drops onto one item on top of it; at this many it stops until someone picks them up.
+max-pile: 64
+# Worlds gens can be placed in. Empty = every world (the land plugin decides where players can build).
+worlds: []
+# Don't send "Gave ..." confirmations of admin commands to the console (crates and votes run them a lot).
+quiet-console: true
+
+number-suffixes: ["", "k", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"]
+
+shop:
+  gen-cost: 100            # price of one tier 1 gen in /gens
+
+slots:
+  base: 25                 # gens everyone can place
+  step: 5                  # slots bought at a time in /gens
+  max-bought: 100          # most slots a player can buy
+  cost-formula: "25000 * 1.6^{times}"   # {times} = purchases made so far, {bought} = slots bought so far
+  # extra slots by permission (slotgens.slots.<key>), the best one counts
+  permissions:
+    explorer: 5
+    delver: 10
+    slayer: 15
+    ascended: 25
+    slotlord: 40
+
+# sell bonus by permission (slotgens.sell.<key>), the best one counts: 0.1 = +10%
+sell-multipliers:
+  explorer: 0.05
+  delver: 0.1
+  slayer: 0.15
+  ascended: 0.25
+  slotlord: 0.4
+
+menu:
+  title: "&#FFB347&lGenerators"
+  rows: 3
+  filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+  items:
+    info:
+      slot: 4
+      material: PLAYER_HEAD
+      name: "&#FFB347&l{player}"
+      lore:
+        - "&7Gens placed: &f{placed}&7/&f{slots}"
+        - "&7Sell bonus: &fx{multiplier}"
+        - "&7Balance: &a${balance}"
+    buy:
+      slot: 10
+      material: COAL_ORE
+      name: "&#FFB347&lBuy a Generator"
+      lore:
+        - "&7A &f{first_gen}&7 to place down."
+        - "&7Sneak + right-click a gen to upgrade it."
+        - ""
+        - "&7Cost: &a${gen_cost}"
+        - "&eLeft-click &7to buy one"
+      commands: ["[player] gens buy 1"]
+    slots:
+      slot: 12
+      material: CHEST
+      name: "&#FFB347&lMore Gen Slots"
+      lore:
+        - "&7+{slot_step} gens you can place."
+        - "&7You have &f{slots}&7 slots."
+        - ""
+        - "&7Cost: &a${slot_cost}"
+        - "&eClick &7to buy"
+      commands: ["[player] gens slots", "[player] gens"]
+    upgradeall:
+      slot: 14
+      material: EXPERIENCE_BOTTLE
+      name: "&#FFB347&lUpgrade All"
+      lore:
+        - "&7Upgrades your gens, lowest tier first,"
+        - "&7until your money runs out."
+        - ""
+        - "&eClick &7to upgrade"
+      commands: ["[close]", "[player] gens upgradeall"]
+    sell:
+      slot: 16
+      material: GOLD_INGOT
+      name: "&#FFB347&lSell Drops"
+      lore:
+        - "&7Sells every gen drop in your inventory."
+        - "&7Also: &f/sell"
+        - ""
+        - "&eClick &7to sell"
+      commands: ["[close]", "[player] sell"]
+
+messages:
+  prefix: "&#FFB347&lGENS &8» &7"
+  players-only: "&cOnly players can do that."
+  player-not-found: "&cPlayer &f{player}&c isn't online."
+  not-enough: "&cYou need &a${cost}&c for that."
+  placed: "Placed a {name}&7. &f{placed}&7/&f{slots}&7 gens."
+  picked-up: "Picked up your {name}&7."
+  no-slots: "&cYou can only place &f{slots}&c gens. Buy more slots in &f/gens&c."
+  not-yours: "&cThat isn't your generator."
+  wrong-world: "&cYou can't place generators here."
+  upgraded: "Upgraded to {name}&7 for &a${cost}&7."
+  max-tier: "&cThat generator is already the best tier."
+  upgraded-all: "Upgraded &f{amount}&7 gens for &a${cost}&7."
+  upgrade-all-none: "&cYou can't afford any upgrades yet."
+  bought-gen: "Bought &f{amount}x {name}&7 for &a${cost}&7."
+  slots-bought: "Bought &f+{amount}&7 gen slots for &a${cost}&7. You now have &f{slots}&7."
+  slots-max: "&cYou already bought every slot."
+  sold: "Sold &f{amount}&7 drops for &a${money}&7 &8(x{multiplier})&7."
+  sell-nothing: "&cYou have no generator drops to sell."

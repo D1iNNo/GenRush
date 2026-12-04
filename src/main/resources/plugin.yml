@@ -1,0 +1,24 @@
+name: SlotGens
+version: ${project.version}
+main: dev.slotmc.gens.SlotGens
+api-version: '1.21'
+author: SlotMC
+description: Generators that drop items you sell for money.
+depend: [Vault]
+softdepend: [Essentials]
+
+commands:
+  gens:
+    description: Your generators, buy gens and slots, upgrade all.
+    aliases: [gen, generators]
+  sell:
+    description: Sell every generator drop in your inventory.
+    aliases: [sellall]
+  gensadmin:
+    description: SlotGens admin.
+    permission: slotgens.admin
+    aliases: [gadmin]
+
+permissions:
+  slotgens.admin:
+    default: op

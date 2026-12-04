@@ -1,0 +1,6 @@
+target/
+.idea/
+*.iml
+out/
+Thumbs.db
+desktop.ini
