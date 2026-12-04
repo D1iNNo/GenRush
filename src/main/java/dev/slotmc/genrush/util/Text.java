@@ -1,4 +1,4 @@
-package dev.slotmc.gens.util;
+package dev.slotmc.genrush.util;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -253,7 +253,7 @@ public final class Text {
      * quiet-console is on: crates, votes and other plugins run those commands from the console for every reward.
      */
     public static void done(CommandSender to, String msg) {
-        if (to instanceof org.bukkit.command.ConsoleCommandSender && dev.slotmc.gens.SlotGens.get().getConfig().getBoolean("quiet-console", true)) return;
+        if (to instanceof org.bukkit.command.ConsoleCommandSender && dev.slotmc.genrush.GenRush.get().getConfig().getBoolean("quiet-console", true)) return;
         send(to, msg);
     }
 

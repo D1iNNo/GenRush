@@ -1,4 +1,4 @@
-package dev.slotmc.gens.util;
+package dev.slotmc.genrush.util;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;

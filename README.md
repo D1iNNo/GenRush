@@ -1,4 +1,4 @@
-# SlotGens
+# GenRush
 
 Generators for the SlotMC Gens server (Paper 1.21.4, Java 21). Players place generator blocks, the gens drop
 items while their owner is online, the drops are sold for money, and the money upgrades gens and buys more
@@ -6,14 +6,14 @@ gen slots.
 
 ## Build & install
 
-`mvn package` → `target/SlotGens-0.1.0.jar`. Needs **Vault** and an economy plugin (EssentialsX). Where players
+`mvn package` → `target/GenRush-0.1.0.jar`. Needs **Vault** and an economy plugin (EssentialsX). Where players
 may build (plots, islands, claims) is left to the land plugin: gens are placed through the normal block place,
 so a protection plugin that cancels the place also stops the gen.
 
 ## How it plays
 
 - `/gens` menu: buy a tier 1 gen, buy more gen slots, Upgrade All, sell.
-- Place a gen item to place a generator. Only the owner (or `slotgens.admin`) can break it; breaking gives the gen
+- Place a gen item to place a generator. Only the owner (or `genrush.admin`) can break it; breaking gives the gen
   item back at its tier.
 - **Sneak + right-click** a gen to upgrade it one tier. **Upgrade All** upgrades every gen, lowest tier first,
   until the money runs out.
@@ -30,16 +30,16 @@ so a protection plugin that cancels the place also stops the gen.
 | `gens.yml` | the 30 tiers: gen block, upgrade cost, drop item and its sell value |
 | `gens.db` | SQLite: placed gens (world, x, y, z, owner, tier) and bought slots |
 
-Gen items and drops carry their tier in the PDC (`slotgens:gen` / `slotgens:drop`), so prices always come from
+Gen items and drops carry their tier in the PDC (`genrush:gen` / `genrush:drop`), so prices always come from
 the current `gens.yml`. Don't renumber tiers once gens are placed.
 
 ## Permissions
 
 | Permission | |
 |---|---|
-| `slotgens.admin` | `/gensadmin`, break anyone's gen |
-| `slotgens.slots.<key>` | extra slots from `config.yml` `slots.permissions.<key>` (best one counts) |
-| `slotgens.sell.<key>` | sell bonus from `config.yml` `sell-multipliers.<key>` (best one counts) |
+| `genrush.admin` | `/gensadmin`, break anyone's gen |
+| `genrush.slots.<key>` | extra slots from `config.yml` `slots.permissions.<key>` (best one counts) |
+| `genrush.sell.<key>` | sell bonus from `config.yml` `sell-multipliers.<key>` (best one counts) |
 
 ## Commands
 
@@ -54,6 +54,6 @@ the current `gens.yml`. Don't renumber tiers once gens are placed.
 
 ## Code
 
-`dev.slotmc.gens`: `SlotGens` (setup, Vault, reload), `Database` (SQLite on one writer thread), `Commands`,
+`dev.slotmc.genrush`: `GenRush` (setup, Vault, reload), `Database` (SQLite on one writer thread), `Commands`,
 `gen/Gen` (a placed gen), `gen/Tiers` (gens.yml, gen and drop items), `gen/Gens` (placing, upgrades, drop task,
 slots, selling, protection). `util/` is copied from SlotCore (`Menu`, `Items`, `Text`, `Num`, `Formula`).

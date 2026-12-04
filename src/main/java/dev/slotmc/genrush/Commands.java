@@ -1,10 +1,10 @@
-package dev.slotmc.gens;
+package dev.slotmc.genrush;
 
-import dev.slotmc.gens.gen.Gens;
-import dev.slotmc.gens.gen.Tiers.Tier;
-import dev.slotmc.gens.util.Menu;
-import dev.slotmc.gens.util.Num;
-import dev.slotmc.gens.util.Text;
+import dev.slotmc.genrush.gen.Gens;
+import dev.slotmc.genrush.gen.Tiers.Tier;
+import dev.slotmc.genrush.util.Menu;
+import dev.slotmc.genrush.util.Num;
+import dev.slotmc.genrush.util.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -23,9 +23,9 @@ import java.util.Map;
  * The /gens menu is config.yml menu: its buttons just run these commands.
  */
 public final class Commands implements TabExecutor {
-    private final SlotGens plugin;
+    private final GenRush plugin;
 
-    public Commands(SlotGens plugin) { this.plugin = plugin; }
+    public Commands(GenRush plugin) { this.plugin = plugin; }
 
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
@@ -91,7 +91,7 @@ public final class Commands implements TabExecutor {
     private void admin(CommandSender s, String[] a) {
         String sub = a.length == 0 ? "" : a[0].toLowerCase();
         switch (sub) {
-            case "reload" -> { plugin.reloadAll(); Text.send(s, "&aSlotGens reloaded (" + plugin.tiers().count() + " tiers)."); }
+            case "reload" -> { plugin.reloadAll(); Text.send(s, "&aGenRush reloaded (" + plugin.tiers().count() + " tiers)."); }
             case "give" -> {
                 if (a.length < 3) { Text.send(s, "&cUsage: /gensadmin give <player> <tier> [amount]"); return; }
                 Player p = Bukkit.getPlayerExact(a[1]);

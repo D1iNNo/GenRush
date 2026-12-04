@@ -1,6 +1,6 @@
-package dev.slotmc.gens;
+package dev.slotmc.genrush;
 
-import dev.slotmc.gens.gen.Gen;
+import dev.slotmc.genrush.gen.Gen;
 
 import java.io.File;
 import java.sql.Connection;
@@ -20,15 +20,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
- * SQLite storage (plugins/SlotGens/gens.db): every placed gen and the slots each player bought.
- * Everything is loaded on start; writes run in order on the single SlotGens-DB thread.
+ * SQLite storage (plugins/GenRush/gens.db): every placed gen and the slots each player bought.
+ * Everything is loaded on start; writes run in order on the single GenRush-DB thread.
  */
 public final class Database {
-    private final SlotGens plugin;
-    private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "SlotGens-DB"));
+    private final GenRush plugin;
+    private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "GenRush-DB"));
     private Connection con;
 
-    public Database(SlotGens plugin) {
+    public Database(GenRush plugin) {
         this.plugin = plugin;
         try {
             plugin.getDataFolder().mkdirs();

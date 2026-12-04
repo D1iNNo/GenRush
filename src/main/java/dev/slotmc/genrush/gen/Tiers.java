@@ -1,9 +1,9 @@
-package dev.slotmc.gens.gen;
+package dev.slotmc.genrush.gen;
 
-import dev.slotmc.gens.SlotGens;
-import dev.slotmc.gens.util.Items;
-import dev.slotmc.gens.util.Num;
-import dev.slotmc.gens.util.Text;
+import dev.slotmc.genrush.GenRush;
+import dev.slotmc.genrush.util.Items;
+import dev.slotmc.genrush.util.Num;
+import dev.slotmc.genrush.util.Text;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
@@ -19,12 +19,12 @@ import java.util.TreeMap;
 
 /**
  * The generator tiers from gens.yml: the gen block, what it drops and what that sells for, and the cost to
- * upgrade to the next tier. Gen items and drops carry their tier in the PDC (keys {@code slotgens:gen} and
- * {@code slotgens:drop}), so prices always come from the current config.
+ * upgrade to the next tier. Gen items and drops carry their tier in the PDC (keys {@code genrush:gen} and
+ * {@code genrush:drop}), so prices always come from the current config.
  */
 public final class Tiers {
-    public static final NamespacedKey GEN_KEY = new NamespacedKey("slotgens", "gen");
-    public static final NamespacedKey DROP_KEY = new NamespacedKey("slotgens", "drop");
+    public static final NamespacedKey GEN_KEY = new NamespacedKey("genrush", "gen");
+    public static final NamespacedKey DROP_KEY = new NamespacedKey("genrush", "drop");
 
     /** One tier. {@code upgradeCost} is the price to go from this tier to the next (0 at the top). */
     public record Tier(int id, String name, Material block, ConfigurationSection drop, double value, double upgradeCost) { }
@@ -44,7 +44,7 @@ public final class Tiers {
             if (t == null) continue;
             Material block = Items.material(t.getString("block"), Material.COAL_ORE);
             if (!block.isBlock()) {
-                SlotGens.get().getLogger().warning("gens.yml tier " + k + ": " + block + " is not a block");
+                GenRush.get().getLogger().warning("gens.yml tier " + k + ": " + block + " is not a block");
                 block = Material.COAL_ORE;
             }
             tiers.put(id, new Tier(id, t.getString("name", "Tier " + id), block,

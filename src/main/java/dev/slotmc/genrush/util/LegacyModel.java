@@ -1,4 +1,4 @@
-package dev.slotmc.gens.util;
+package dev.slotmc.genrush.util;
 
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

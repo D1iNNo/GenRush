@@ -1,4 +1,4 @@
-package dev.slotmc.gens.util;
+package dev.slotmc.genrush.util;
 
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;

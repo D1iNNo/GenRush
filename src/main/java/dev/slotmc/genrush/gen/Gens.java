@@ -1,9 +1,9 @@
-package dev.slotmc.gens.gen;
+package dev.slotmc.genrush.gen;
 
-import dev.slotmc.gens.SlotGens;
-import dev.slotmc.gens.gen.Tiers.Tier;
-import dev.slotmc.gens.util.Formula;
-import dev.slotmc.gens.util.Num;
+import dev.slotmc.genrush.GenRush;
+import dev.slotmc.genrush.gen.Tiers.Tier;
+import dev.slotmc.genrush.util.Formula;
+import dev.slotmc.genrush.util.Num;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -44,7 +44,7 @@ import java.util.UUID;
  * wall of gens doesn't flood the world with entities.
  */
 public final class Gens implements Listener {
-    private final SlotGens plugin;
+    private final GenRush plugin;
     private final Map<String, Gen> gens = new HashMap<>();
     private final Map<UUID, Set<String>> byOwner = new HashMap<>();
     /** Slots each player bought. */
@@ -53,7 +53,7 @@ public final class Gens implements Listener {
     private final Map<String, UUID> piles = new HashMap<>();
     private BukkitTask task;
 
-    public Gens(SlotGens plugin) { this.plugin = plugin; }
+    public Gens(GenRush plugin) { this.plugin = plugin; }
 
     public void loadAll() {
         for (Gen g : plugin.db().loadGens()) add(g);
@@ -110,7 +110,7 @@ public final class Gens implements Listener {
         int base = s == null ? 25 : s.getInt("base", 25), bonus = 0;
         ConfigurationSection perms = s == null ? null : s.getConfigurationSection("permissions");
         if (perms != null) for (String k : perms.getKeys(false))
-            if (p.hasPermission("slotgens.slots." + k)) bonus = Math.max(bonus, perms.getInt(k));
+            if (p.hasPermission("genrush.slots." + k)) bonus = Math.max(bonus, perms.getInt(k));
         return base + bonus + bought(p.getUniqueId());
     }
 
@@ -202,7 +202,7 @@ public final class Gens implements Listener {
     public double sellMultiplier(Player p) {
         ConfigurationSection s = plugin.getConfig().getConfigurationSection("sell-multipliers");
         double best = 0;
-        if (s != null) for (String k : s.getKeys(false)) if (p.hasPermission("slotgens.sell." + k)) best = Math.max(best, s.getDouble(k));
+        if (s != null) for (String k : s.getKeys(false)) if (p.hasPermission("genrush.sell." + k)) best = Math.max(best, s.getDouble(k));
         return 1 + best;
     }
 
@@ -279,7 +279,7 @@ public final class Gens implements Listener {
         if (g == null) return;
         e.setCancelled(true);
         Player p = e.getPlayer();
-        if (!g.owner().equals(p.getUniqueId()) && !p.hasPermission("slotgens.admin")) { plugin.msg(p, "not-yours"); return; }
+        if (!g.owner().equals(p.getUniqueId()) && !p.hasPermission("genrush.admin")) { plugin.msg(p, "not-yours"); return; }
         pickUp(p, g);
     }
 

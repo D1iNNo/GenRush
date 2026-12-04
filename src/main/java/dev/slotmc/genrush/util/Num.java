@@ -1,4 +1,4 @@
-package dev.slotmc.gens.util;
+package dev.slotmc.genrush.util;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;

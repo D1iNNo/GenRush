@@ -1,4 +1,4 @@
-# SlotGens. Generator tiers (blocks, drops, prices) are in gens.yml. /gensadmin reload applies both files.
+# GenRush. Generator tiers (blocks, drops, prices) are in gens.yml. /gensadmin reload applies both files.
 
 # How often every gen drops one item, in ticks (20 = 1 second). Gens only drop while their owner is online.
 drop-interval-ticks: 60
@@ -19,7 +19,7 @@ slots:
   step: 5                  # slots bought at a time in /gens
   max-bought: 100          # most slots a player can buy
   cost-formula: "25000 * 1.6^{times}"   # {times} = purchases made so far, {bought} = slots bought so far
-  # extra slots by permission (slotgens.slots.<key>), the best one counts
+  # extra slots by permission (genrush.slots.<key>), the best one counts
   permissions:
     explorer: 5
     delver: 10
@@ -27,7 +27,7 @@ slots:
     ascended: 25
     slotlord: 40
 
-# sell bonus by permission (slotgens.sell.<key>), the best one counts: 0.1 = +10%
+# sell bonus by permission (genrush.sell.<key>), the best one counts: 0.1 = +10%
 sell-multipliers:
   explorer: 0.05
   delver: 0.1

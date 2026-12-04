@@ -1,4 +1,4 @@
-package dev.slotmc.gens.gen;
+package dev.slotmc.genrush.gen;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;

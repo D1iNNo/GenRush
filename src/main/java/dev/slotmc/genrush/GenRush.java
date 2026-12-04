@@ -1,10 +1,10 @@
-package dev.slotmc.gens;
+package dev.slotmc.genrush;
 
-import dev.slotmc.gens.gen.Gens;
-import dev.slotmc.gens.gen.Tiers;
-import dev.slotmc.gens.util.Menu;
-import dev.slotmc.gens.util.Num;
-import dev.slotmc.gens.util.Text;
+import dev.slotmc.genrush.gen.Gens;
+import dev.slotmc.genrush.gen.Tiers;
+import dev.slotmc.genrush.util.Menu;
+import dev.slotmc.genrush.util.Num;
+import dev.slotmc.genrush.util.Text;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -17,11 +17,11 @@ import java.io.File;
 import java.util.Map;
 
 /**
- * SlotGens: generators that drop items, sold for money (Vault). Builds every system, registers listeners
- * and commands, and runs the drop task. Other code reaches systems through {@code SlotGens.get().<system>()}.
+ * GenRush: generators that drop items, sold for money (Vault). Builds every system, registers listeners
+ * and commands, and runs the drop task. Other code reaches systems through {@code GenRush.get().<system>()}.
  */
-public final class SlotGens extends JavaPlugin {
-    private static SlotGens instance;
+public final class GenRush extends JavaPlugin {
+    private static GenRush instance;
 
     private Database db;
     private Tiers tiers;
@@ -29,7 +29,7 @@ public final class SlotGens extends JavaPlugin {
     private Economy eco;
     private FileConfiguration gensCfg;
 
-    public static SlotGens get() { return instance; }
+    public static GenRush get() { return instance; }
 
     @Override
     public void onEnable() {
