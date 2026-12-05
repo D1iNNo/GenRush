@@ -348,9 +348,15 @@ public final class Collector implements Listener {
         e.setCancelled(true);
         Player p = e.getPlayer();
         if (!h.owner.equals(p.getUniqueId()) && !p.hasPermission("genrush.admin")) { plugin.msg(p, "not-yours"); return; }
+        pickUp(p, h);
+    }
+
+    /** Sells what's inside, removes the hopper and gives it (with its upgrades) to the player. */
+    public void pickUp(Player p, Hopper h) {
         sell(h);
         remove(h);
-        e.getBlock().setType(Material.AIR, false);
+        World w = Bukkit.getWorld(h.world);
+        if (w != null) w.getBlockAt(h.x, h.y, h.z).setType(Material.AIR, false);
         give(p, h.upgrades, 1);
         plugin.msg(p, "collector-picked-up");
     }

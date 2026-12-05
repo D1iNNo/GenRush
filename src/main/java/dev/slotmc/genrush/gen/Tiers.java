@@ -66,7 +66,9 @@ public final class Tiers {
 
     public Map<String, String> ph(Tier t) {
         Tier n = next(t.id());
-        return Map.of("tier", String.valueOf(t.id()), "name", t.name(), "value", Num.fmt(t.value()),
+        String plain = t.name().replaceAll("(?i)&[lonmk]", "");   // the name without bold etc., for inside a sentence
+        String drop = t.drop() == null ? plain + " Drop" : t.drop().getString("name", plain + " Drop").replaceAll("(?i)&[lonmk]", "");
+        return Map.of("tier", String.valueOf(t.id()), "name", t.name(), "plain", plain, "drop", drop, "value", Num.fmt(t.value()),
                 "next", n == null ? "&7Max" : n.name(), "cost", n == null ? "-" : Num.fmt(t.upgradeCost()));
     }
 
@@ -75,8 +77,11 @@ public final class Tiers {
         ItemStack item = new ItemStack(t.block(), Math.max(1, amount));
         ItemMeta meta = item.getItemMeta();
         Map<String, String> ph = ph(t);
-        if (genItem != null) Items.apply(meta, genItem, ph);
-        else meta.itemName(Text.item(t.name()));
+        if (genItem != null) {
+            meta.displayName(Text.item(Text.replace(genItem.getString("name", "{name}"), ph)));
+            if (genItem.contains("lore")) meta.lore(Items.lore(Text.replace(genItem.getStringList("lore"), ph)));
+            Items.apply(meta, genItem, ph);
+        } else meta.itemName(Text.item(t.name()));
         meta.getPersistentDataContainer().set(GEN_KEY, PersistentDataType.INTEGER, t.id());
         item.setItemMeta(meta);
         return item;

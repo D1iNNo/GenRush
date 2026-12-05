@@ -5,12 +5,21 @@
 # {value} in the drop lore = its sell price. Keep the tier numbers: placed gens and drops store them.
 
 gen-item:
-  name: "{name} &7Generator"
+  name: "{name} &fGenerator"
   lore:
-    - "&7Drops: &a${value}&7 each"
-    - "&7Upgrade: &a${cost}&7 to {next}"
+    - "&8ɢᴇɴᴇʀᴀᴛᴏʀ"
     - ""
-    - "&8Place it down. Sneak + right-click to upgrade."
+    - "&7This is the {plain} Generator&7. It makes"
+    - "{drop}s&7, which you sell for money"
+    - "&7to upgrade your gens."
+    - ""
+    - "&#FFB347&lInformation"
+    - "&#FFB347| &7Tier: &f{tier}"
+    - "&#FFB347| &7Sell Price: &a${value} &7each"
+    - "&#FFB347| &7Upgrade: &a${cost} &7to {next}"
+    - ""
+    - "&#FFB347ᴘʟᴀᴄᴇ ᴏɴ ʏᴏᴜʀ ɪꜱʟᴀɴᴅ ᴛᴏ ꜱᴛᴀʀᴛ ɢᴇɴᴇʀᴀᴛɪɴɢ."
+    - "&8Sneak + right-click to upgrade, same tier to stack."
 
 tiers:
   1:

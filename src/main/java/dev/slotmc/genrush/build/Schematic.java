@@ -31,6 +31,11 @@ public class Schematic {
 
     public int index(int x, int y, int z) { return x + z * width + y * width * length; }
 
+    /** All air: pasted with air on, it clears a box (deleting an island). */
+    public static Schematic empty(int w, int h, int l) {
+        return new Schematic(w, h, l, new BlockData[]{Bukkit.createBlockData("minecraft:air")}, new int[w * h * l]);
+    }
+
     /** Raw parsed data, no Bukkit needed (used by load and by tests). */
     public record Raw(int width, int height, int length, String[] palette, int[] blocks) {}
 

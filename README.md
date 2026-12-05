@@ -14,12 +14,19 @@ packet-based **mine** and **farm** next to spawn, an enchantable **tool** (picka
 
 **Gens**
 - `/gens` menu: buy a tier 1 gen, buy more gen slots, Upgrade All, sell.
-- Place a gen item to place a generator. Only the owner (or `genrush.admin`) can break it; breaking gives the gen
-  item back at its tier.
+- Place a gen item to place a generator. Gens can't be mined. The owner (or `genrush.admin`) left-clicks to take
+  one gen off the stack, or sneak + left-clicks to take the whole stack back as items at its tier.
 - **Sneak + right-click** a gen to upgrade it one tier. **Upgrade All** upgrades every gen, lowest tier first,
   until the money runs out.
 - Every `drop-interval-ticks` each gen of an online owner adds one drop to its pile (one item entity on top of
   the gen, up to `max-pile`), so many gens don't flood the world with item entities.
+- **Stacking** (`stack:` in config.yml): right-click your gen with more gens of the same tier to put them all in
+  that one block, up to `stack.max` and your free slots. A stack of N drops N at a time onto one pile, counts as
+  N gen slots, upgrades all N at once (upgrade cost × N) and is picked up whole. Right-click with an empty hand
+  shows the stack size.
+- **Labels** (`holograms:` in config.yml): a floating text above every gen with the owner, tier, stack size and
+  what it drops (one non-persistent text display per gen while its chunk is loaded, seen from `view-range` × 64
+  blocks). The gen item lore is `gen-item` in gens.yml (`{plain}` = tier name without bold, `{drop}` = drop name).
 - Gens are protected from explosions, pistons and mobs. Where players may place them (plots, claims) is left to a
   land plugin; spawn is WorldGuard `build deny`.
 
@@ -36,6 +43,21 @@ packet-based **mine** and **farm** next to spawn, an enchantable **tool** (picka
   it (water streams, falling onto it) are stored inside it: `base` + `per-upgrade` per upgrade (money, kept on the
   item). Right-click opens it (sell, upgrade); breaking it sells what's inside and gives it back. `/sell` empties all
   of a player's hoppers. Gen drops stack on the gen while they lie there and fall as new items once they flow away.
+
+**Islands** (`config.yml` islands, `/island`, `/is`)
+- `/island` makes your own island in the void world `islands` (a paste of `builds/island.schem`, from
+  `tools/island-builder`) and takes you there; after that it opens the island menu (`islands.menu`: teleport,
+  members, set home, invite, gens, leave / delete). `/island members` shows everyone's head; the owner
+  shift-right-clicks a member to remove them (`islands.members-menu`). Gens and collectors can only be placed on
+  islands (`worlds: ["islands"]`).
+- Every island is a fixed square (`size`, 101 blocks) shown with a world border. Islands sit on a grid
+  (`spacing` apart). Only the owner and members build there; nobody else can build anywhere in that world, and
+  players who aren't on their own island are sent home (`genrush.island.bypass` skips both).
+- `/island invite <player>` → `/island accept` (up to `max-members`). `/island kick` and `/island leave` give
+  that member's gens and collectors on the island back to them. `/island delete confirm` (only with no gens or
+  collectors on it) clears the whole square and frees the spot. `/island sethome`, `/island info`.
+- Falling below `void-y` takes you to your island home. Mobs don't spawn naturally there and explosions don't
+  break blocks. Gens only drop while their chunk is loaded, so someone has to be near them.
 
 **Mine and farm** (`zones.yml`)
 - Walk in from spawn: east over the bridge into the cave (mine: an open hall with a flat ore floor 3 deep and ore
@@ -90,7 +112,7 @@ hunger.
 
 | File | What's in it |
 |---|---|
-| `config.yml` | spawn, prestige (cost, Level, bonus, menu), chat format and rank badges, drop interval, pile size, gen price, slots, sell bonuses per rank, the `/gens` menu, messages |
+| `config.yml` | spawn, islands (size, grid, build, home, members), prestige (cost, Level, bonus, menu), chat format and rank badges, drop interval, pile size, gen price, slots, sell bonuses per rank, the `/gens` menu, messages |
 | `gens.yml` | the 30 gen tiers: gen block, upgrade cost, drop item and its sell value |
 | `zones.yml` | the mine and farm: area (min / max), marker block, spawn, regen time, menu, and the 12 ores / crops each (block, item, value, prestige) |
 | `tool.yml` | the tool: levels, XP / Tokens per block, backpack, item look, the pickaxe and hoe enchants, menus, messages |
@@ -151,6 +173,7 @@ on the game port (`simple_self_host`, `server_address: <ip>:<port>`).
 | `/gensadmin collector <player> [amount] [upgrades]` | give Collector Hoppers |
 | `/keys [player]` | keys found by Key Finder enchants |
 | `/mine`, `/farm` | pick your ore / crop; `/mine tp`, `/farm tp` go there |
+| `/island` (`/is`) | the island menu (makes your island the first time); `home`, `members`, `sethome`, `invite <player>`, `accept`, `kick <player>`, `leave`, `info`, `delete [confirm]`; admins: `tp <player>` |
 | `/autoprestige` (`/ap`) | toggle auto prestige (permission `genrush.autoprestige`, everyone by default) |
 | `/prestige` (`/pres`) | prestige menu (`/prestige confirm` prestige) |
 | `/spawn` | back to spawn |

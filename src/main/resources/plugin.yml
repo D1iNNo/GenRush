@@ -38,6 +38,9 @@ commands:
   discord:
     description: Our Discord invite.
     aliases: [dc]
+  island:
+    description: Your island (home, or a new one), sethome, invite, accept, kick, leave, info, delete.
+    aliases: [is]
   autoprestige:
     description: Prestige by itself as soon as you have the Level and money.
     aliases: [autopres, ap]
@@ -66,6 +69,9 @@ commands:
 
 permissions:
   genrush.admin:
+    default: op
+  genrush.island.bypass:
+    description: Build on every island and walk anywhere in the islands world.
     default: op
   genrush.autoprestige:
     description: /autoprestige (everyone by default).

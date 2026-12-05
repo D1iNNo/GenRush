@@ -4,6 +4,7 @@ import com.github.retrooper.packetevents.PacketEvents;
 import dev.slotmc.genrush.build.Paster;
 import dev.slotmc.genrush.gen.Collector;
 import dev.slotmc.genrush.discord.DiscordBridge;
+import dev.slotmc.genrush.island.Islands;
 import dev.slotmc.genrush.store.Credits;
 import dev.slotmc.genrush.store.Store;
 import dev.slotmc.genrush.gen.Gens;
@@ -46,6 +47,7 @@ public final class GenRush extends JavaPlugin {
     private Credits credits;
     private Store store;
     private DiscordBridge discord;
+    private Islands islands;
     private Tools tools;
     private ToolMenus toolMenus;
     private final Paster paster = new Paster();
@@ -82,6 +84,7 @@ public final class GenRush extends JavaPlugin {
         credits = new Credits(this);
         store = new Store(this);
         discord = new DiscordBridge(this);
+        islands = new Islands(this);
         toolMenus = new ToolMenus(this);
         reloadAll();
         gens.loadAll();
@@ -89,6 +92,7 @@ public final class GenRush extends JavaPlugin {
         tools.loadAll();
         collector.loadAll();
         credits.loadAll();
+        islands.loadAll();
 
         Bukkit.getPluginManager().registerEvents(gens, this);
         Bukkit.getPluginManager().registerEvents(zones, this);
@@ -97,18 +101,20 @@ public final class GenRush extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(chat, this);
         Bukkit.getPluginManager().registerEvents(collector, this);
         Bukkit.getPluginManager().registerEvents(discord, this);
+        Bukkit.getPluginManager().registerEvents(islands, this);
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new Placeholders(this).register();
         Bukkit.getPluginManager().registerEvents(new Menu.Listen(), this);
         packets = new ZonePackets(this);
         PacketEvents.getAPI().getEventManager().registerListener(packets);
         Commands cmds = new Commands(this);
-        for (String c : new String[]{"gens", "sell", "gensadmin", "mine", "farm", "prestige", "spawn", "pickaxe", "backpack", "autosell", "tokens", "keys", "autoprestige", "collector", "store", "credits", "link", "unlink", "discord"}) {
+        for (String c : new String[]{"gens", "sell", "gensadmin", "mine", "farm", "prestige", "spawn", "pickaxe", "backpack", "autosell", "tokens", "keys", "autoprestige", "collector", "store", "credits", "link", "unlink", "discord", "island"}) {
             var pc = getCommand(c);
             pc.setExecutor(cmds);
             pc.setTabCompleter(cmds);
         }
         gens.start();
         discord.start();
+        islands.start();
         zones.start();
         spawn.start();
         profiles.start();
@@ -120,6 +126,7 @@ public final class GenRush extends JavaPlugin {
     @Override
     public void onDisable() {
         if (discord != null) discord.stop();
+        if (gens != null) gens.stop();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         if (tools != null) tools.saveDirty();
         if (collector != null) collector.saveDirty();
@@ -137,6 +144,7 @@ public final class GenRush extends JavaPlugin {
         tools.load();
         store.load();
         if (discord != null) discord.restart();
+        if (islands != null) islands.reload();
         paster.setPerTick(getConfig().getInt("paste-blocks-per-tick", 60000));
     }
 
@@ -162,6 +170,7 @@ public final class GenRush extends JavaPlugin {
     public Credits credits() { return credits; }
     public Store store() { return store; }
     public DiscordBridge discord() { return discord; }
+    public Islands islands() { return islands; }
     public ToolMenus toolMenus() { return toolMenus; }
     public Paster paster() { return paster; }
     public Economy eco() { return eco; }

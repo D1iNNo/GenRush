@@ -1,6 +1,7 @@
 package dev.slotmc.genrush;
 
 import dev.slotmc.genrush.gen.Gen;
+import dev.slotmc.genrush.island.Island;
 
 import java.io.File;
 import java.sql.Connection;
@@ -37,11 +38,13 @@ public final class Database {
             try (Statement st = con.createStatement()) {
                 st.execute("PRAGMA journal_mode=WAL");
                 st.execute("CREATE TABLE IF NOT EXISTS gens (world TEXT, x INT, y INT, z INT, owner TEXT, tier INT, PRIMARY KEY (world, x, y, z))");
+                try { st.execute("ALTER TABLE gens ADD COLUMN amount INT DEFAULT 1"); } catch (SQLException ignored) { }   // gen stacks
                 st.execute("CREATE TABLE IF NOT EXISTS players (uuid TEXT PRIMARY KEY, slots INT)");
                 st.execute("CREATE TABLE IF NOT EXISTS profiles (uuid TEXT PRIMARY KEY, rebirths INT, choices TEXT)");
                 st.execute("CREATE TABLE IF NOT EXISTS tools (uuid TEXT PRIMARY KEY, data TEXT)");
                 st.execute("CREATE TABLE IF NOT EXISTS credits (uuid TEXT PRIMARY KEY, amount INTEGER, purchases TEXT)");
                 st.execute("CREATE TABLE IF NOT EXISTS collectors (world TEXT, x INT, y INT, z INT, owner TEXT, upgrades INT, contents TEXT, PRIMARY KEY (world, x, y, z))");
+                st.execute("CREATE TABLE IF NOT EXISTS islands (idx INT PRIMARY KEY, owner TEXT, members TEXT, home TEXT, created INTEGER)");
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not open gens.db", e);
@@ -50,8 +53,8 @@ public final class Database {
 
     public List<Gen> loadGens() {
         List<Gen> out = new ArrayList<>();
-        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT world, x, y, z, owner, tier FROM gens")) {
-            while (rs.next()) out.add(new Gen(rs.getString(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), UUID.fromString(rs.getString(5)), rs.getInt(6)));
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT world, x, y, z, owner, tier, amount FROM gens")) {
+            while (rs.next()) out.add(new Gen(rs.getString(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), UUID.fromString(rs.getString(5)), rs.getInt(6), Math.max(1, rs.getInt(7))));
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not load gens", e);
         }
@@ -69,9 +72,9 @@ public final class Database {
     }
 
     public void saveGen(Gen g) {
-        String w = g.world(); int x = g.x(), y = g.y(), z = g.z(), tier = g.tier(); String owner = g.owner().toString();
-        run("INSERT OR REPLACE INTO gens VALUES (?, ?, ?, ?, ?, ?)", ps -> {
-            ps.setString(1, w); ps.setInt(2, x); ps.setInt(3, y); ps.setInt(4, z); ps.setString(5, owner); ps.setInt(6, tier);
+        String w = g.world(); int x = g.x(), y = g.y(), z = g.z(), tier = g.tier(), amount = g.amount(); String owner = g.owner().toString();
+        run("INSERT OR REPLACE INTO gens (world, x, y, z, owner, tier, amount) VALUES (?, ?, ?, ?, ?, ?, ?)", ps -> {
+            ps.setString(1, w); ps.setInt(2, x); ps.setInt(3, y); ps.setInt(4, z); ps.setString(5, owner); ps.setInt(6, tier); ps.setInt(7, amount);
         });
     }
 
@@ -156,6 +159,32 @@ public final class Database {
         run("DELETE FROM collectors WHERE world = ? AND x = ? AND y = ? AND z = ?", ps -> {
             ps.setString(1, w); ps.setInt(2, x); ps.setInt(3, y); ps.setInt(4, z);
         });
+    }
+
+    public List<Island> loadIslands() {
+        List<Island> out = new ArrayList<>();
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT idx, owner, members, home, created FROM islands")) {
+            while (rs.next()) {
+                Island is = new Island(rs.getInt(1), UUID.fromString(rs.getString(2)), rs.getLong(5));
+                is.membersFrom(rs.getString(3));
+                is.homeFrom(rs.getString(4));
+                out.add(is);
+            }
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load islands", e);
+        }
+        return out;
+    }
+
+    public void saveIsland(Island is) {
+        int idx = is.index; String owner = is.owner.toString(), members = is.membersString(), home = is.homeString(); long created = is.created;
+        run("INSERT OR REPLACE INTO islands VALUES (?, ?, ?, ?, ?)", ps -> {
+            ps.setInt(1, idx); ps.setString(2, owner); ps.setString(3, members); ps.setString(4, home); ps.setLong(5, created);
+        });
+    }
+
+    public void deleteIsland(int idx) {
+        run("DELETE FROM islands WHERE idx = ?", ps -> ps.setInt(1, idx));
     }
 
     private interface Binder { void bind(PreparedStatement ps) throws SQLException; }

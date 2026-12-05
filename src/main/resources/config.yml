@@ -62,8 +62,31 @@ collector:
 drop-interval-ticks: 60
 # A gen piles its drops onto one item on top of it; at this many it stops until someone picks them up.
 max-pile: 64
+# Gens of one tier stack in one block: right-click your gen with more of the same tier. A stack of N drops N at a
+# time onto one pile, counts as N gen slots, upgrades all N at once (cost x N) and is picked up whole.
+stack:
+  enabled: true
+  max: 1000
+# The floating label above every gen. Placeholders: {name} {tier} {amount} (stack size) {value} (one drop)
+# {total} (one drop of the whole stack) {per-minute} {seconds} {owner} {next} (next tier) {cost} (upgrade cost of the stack).
+# stacked-lines is used for stacks of 2 or more. view-range 1 = 64 blocks; height is above the gen's top.
+holograms:
+  enabled: true
+  height: 0.85
+  view-range: 0.3
+  shadow: true
+  background: false
+  check-ticks: 20
+  lines:
+    - "&#7CFC00{owner}'s Generator"
+    - "{name} &fGen &8• &fTier {tier}"
+    - "&7Drops &a${value} &7every &f{seconds}s"
+  stacked-lines:
+    - "&#7CFC00{owner}'s Generator"
+    - "&fx{amount} {name} &fGens &8• &fTier {tier}"
+    - "&7Drops &a${total} &7every &f{seconds}s"
 # Worlds gens can be placed in. Empty = every world (the land plugin decides where players can build).
-worlds: []
+worlds: ["islands"]
 # Don't send "Gave ..." confirmations of admin commands to the console (crates and votes run them a lot).
 quiet-console: true
 
@@ -73,6 +96,145 @@ spawn:
   on-join: true
   void-y: 0                # below this Y players are sent back to spawn
   no-hunger: true
+
+# Islands (/island, /is): every player gets their own island in a void world and can invite members, who build
+# and place gens there too. Nobody else can build in that world. A new island is a paste of
+# plugins/GenRush/builds/<schematic>.schem (tools/island-builder makes it). Gens only work on islands (worlds: above).
+islands:
+  world: islands
+  size: 101                # the island square (blocks), shown with a world border
+  spacing: 400             # distance between island centres
+  per-row: 100
+  y: 100                   # height of the island top
+  schematic: island
+  paste-offset: [-12, -15, -12]   # schematic corner from the island centre (x, y - top, z); island.schem is 25x24x25
+  home: [0.5, 1, 4.5, 180, 0]     # new island home: x, height above the top, z from the centre, yaw, pitch
+  max-members: 4
+  invite-seconds: 120
+  void-y: 40               # falling below this sends you back to your island home
+  roles: { owner: "&#FFB347Owner", member: "&#7CD35BMember" }
+  status: { online: "&aOnline", offline: "&7Offline" }
+  quit:
+    owner-name: "&c&lDelete Island"
+    owner-text: "&7Deletes it for good (asks to confirm)."
+    member-name: "&c&lLeave Island"
+    member-text: "&7Your gens here go back to you."
+  # /island (once you have one). {owner} {members} {count} {max} {number} {size} {gens} {collectors} {role}
+  menu:
+    title: "&#7CD35B&lYour Island"
+    rows: 5
+    filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+    items:
+      info:
+        slot: 4
+        material: PLAYER_HEAD
+        head: "{player}"
+        name: "&#7CD35B&lIsland #{number}"
+        lore:
+          - "&7Owner: &f{owner}"
+          - "&7Members: &f{count}&7/&f{max}"
+          - "&7Size: &f{size}x{size}"
+          - "&7Gens here: &f{gens} &8| &7Collectors: &f{collectors}"
+          - ""
+          - "&7You are: {role}"
+      home:
+        slot: 20
+        material: GRASS_BLOCK
+        name: "&#7CD35B&lTeleport"
+        lore:
+          - "&7Go to your island home."
+          - ""
+          - "&eClick &7to teleport"
+        commands: ["[close]", "[player] genrush:island home"]
+      members:
+        slot: 22
+        material: NAME_TAG
+        name: "&#7CD35B&lMembers"
+        lore:
+          - "&f{owner}&7, &f{members}"
+          - "&7{count}&8/&7{max} members"
+          - ""
+          - "&eClick &7to see them"
+        commands: ["[player] genrush:island members"]
+      sethome:
+        slot: 24
+        material: RED_BED
+        name: "&#7CD35B&lSet Home"
+        lore:
+          - "&7Where /island takes you."
+          - "&7Stand on your island first."
+          - ""
+          - "&eClick &7to set it here"
+        commands: ["[close]", "[player] genrush:island sethome"]
+      invite:
+        slot: 29
+        material: WRITABLE_BOOK
+        name: "&#7CD35B&lInvite a Friend"
+        lore:
+          - "&7They build and place gens"
+          - "&7on your island with you."
+          - ""
+          - "&f/island invite <player>"
+          - "&7They type &f/island accept"
+        commands: ["[close]", "[player] genrush:island invite"]
+      gens:
+        slot: 31
+        material: BLAST_FURNACE
+        name: "&#FFB347&lGenerators"
+        lore:
+          - "&7Buy gens, slots and upgrades."
+          - ""
+          - "&eClick &7to open"
+        commands: ["[player] genrush:gens"]
+      help:
+        slot: 33
+        material: BOOK
+        name: "&#7CD35B&lCommands"
+        lore:
+          - "&f/island &7- this menu"
+          - "&f/island home &7- teleport"
+          - "&f/island sethome"
+          - "&f/island invite <player>"
+          - "&f/island accept"
+          - "&f/island kick <player>"
+          - "&f/island leave"
+          - "&f/island delete"
+      quit:
+        slot: 40
+        material: BARRIER
+        name: "{quit_name}"
+        lore:
+          - "{quit_text}"
+          - ""
+          - "&eClick"
+        commands: ["[close]", "[player] genrush:island quit"]
+  # /island members: a head per player (member-slots); the owner shift-right-clicks a member to remove them
+  members-menu:
+    title: "&#7CD35B&lIsland Members"
+    rows: 4
+    filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+    member-slots: ["11-15"]
+    member-name: "&f{name}"
+    member-lore:
+      - "{role}"
+      - "{online}"
+    member-kick-lore:
+      - ""
+      - "&cShift + right-click &7to remove"
+    items:
+      invite:
+        slot: 30
+        material: WRITABLE_BOOK
+        name: "&#7CD35B&lInvite a Friend"
+        lore:
+          - "&f/island invite <player>"
+          - "&7Members: &f{count}&7/&f{max}"
+        commands: ["[close]", "[player] genrush:island invite"]
+      back:
+        slot: 32
+        material: ARROW
+        name: "&7Back"
+        commands: ["[player] genrush:island"]
 
 # /gensadmin paste: blocks placed per tick (big builds take a few seconds)
 paste-blocks-per-tick: 60000
@@ -268,7 +430,12 @@ messages:
   player-not-found: "&cPlayer &f{player}&c isn't online."
   not-enough: "&cYou need &a${cost}&c for that."
   placed: "Placed a {name}&7. &f{placed}&7/&f{slots}&7 gens."
-  picked-up: "Picked up your {name}&7."
+  picked-up: "Picked up &f{amount}x {name}&7."
+  took-one: "Took &f1 {name}&7 off the stack, &f{amount}&7 left. Sneak + left-click takes them all."
+  stacked: "Stacked &f{added}&7 more. &f{amount}x {name}&7 here, &f{placed}&7/&f{slots}&7 gens."
+  stack-full: "&cThat stack is full (&f{max}&c)."
+  stack-same-tier: "&cOnly {name}&c gens stack onto this one."
+  stack-info: "&f{amount}x {name}"
   no-slots: "&cYou can only place &f{slots}&c gens. Buy more slots in &f/gens&c."
   not-yours: "&cThat isn't your generator."
   wrong-world: "&cYou can't place generators here."
@@ -290,6 +457,39 @@ messages:
   discord-unlinked: "Your Discord account is unlinked."
   discord-offline: "&cThe Discord bot is offline right now. Try again later."
   discord-invite: "Join our Discord: &#5865F2{invite}"
+  island-usage: "&7/island &8- &fhome (or a new island)&7, /island sethome, invite <player>, accept, kick <player>, leave, info, delete"
+  island-invite-how: "&7Invite a friend with &f/island invite <player>&7. They type &f/island accept&7."
+  island-creating: "&7Building your island..."
+  island-created: "&aWelcome to your island! &7Place your gens here. &f/island invite <player> &7to play together."
+  island-home: "&7Teleported to your island."
+  island-no-world: "&cThe islands world isn't loaded. Tell an admin."
+  island-none: "&cYou have no island yet. &f/island &cmakes one."
+  island-not-on-island: "&cStand on your island to do that."
+  island-home-set: "&aIsland home set."
+  island-owner-only: "&cOnly the island owner can do that."
+  island-not-online: "&c{player} isn't online."
+  island-has-island: "&c{player} already has an island."
+  island-full: "&cYour island is full ({max} members)."
+  island-invite-sent: "&aInvited &f{player}&a. The invite lasts 2 minutes."
+  island-invited: "&f{player} &7invited you to their island. &f/island accept &7to join (within {seconds}s)."
+  island-no-invite: "&cYou have no island invite."
+  island-already: "&cYou already have an island. &f/island leave &cor &f/island delete &cfirst."
+  island-joined: "&f{player} &ajoined your island."
+  island-accepted: "&aYou joined &f{player}&a's island."
+  island-not-member: "&c{player} isn't on your island."
+  island-kick-has-gens: "&c{player} has gens on your island. Kick them while they're online, so they get them back."
+  island-kicked: "&7Removed &f{player} &7from your island."
+  island-you-were-kicked: "&c{player} removed you from their island. Your gens there are back in your inventory."
+  island-owner-cant-leave: "&cYou own this island. &f/island delete &cto delete it."
+  island-left: "&7You left the island. Your gens there are back in your inventory."
+  island-member-left: "&f{player} &7left your island."
+  island-delete-has-gens: "&cPick up every gen and collector on the island first."
+  island-delete-confirm: "&cThis deletes your island for good. &f/island delete confirm &cwithin 20 seconds."
+  island-deleted: "&7Your island is deleted. &f/island &7makes a new one."
+  island-deleted-member: "&c{player} deleted their island."
+  island-info: "&7Island &f#{number} &8| &7Owner: &f{owner} &8| &7Members ({count}/{max}): &f{members}"
+  island-not-found: "&c{player} has no island."
+  island-not-yours: "&cThis isn't your island."
   credits: "You have &#FFD43B{credits} Credits&7. Spend them in &f/store&7, get more on &#FFB347store.gensrush.net&7."
   credits-other: "&f{player}&7 has &#FFD43B{credits} Credits&7."
   credits-received: "You received &#FFD43B{amount} Credits&7! You now have &#FFD43B{credits}&7. Spend them in &f/store&7."

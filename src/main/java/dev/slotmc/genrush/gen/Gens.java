@@ -41,7 +41,8 @@ import java.util.UUID;
 /**
  * Placed generators: placing, picking up and upgrading them, the drop task, gen slots and selling drops.
  * A gen drops onto its own pile (one item entity per gen that grows up to config.yml max-pile), so a
- * wall of gens doesn't flood the world with entities.
+ * wall of gens doesn't flood the world with entities. Gens of one tier stack in one block (right-click your gen
+ * with more of them, config.yml stack:): a stack of N drops N at a time onto one pile and counts as N gen slots.
  */
 public final class Gens implements Listener {
     private final GenRush plugin;
@@ -53,7 +54,9 @@ public final class Gens implements Listener {
     private final Map<String, UUID> piles = new HashMap<>();
     private BukkitTask task;
 
-    public Gens(GenRush plugin) { this.plugin = plugin; }
+    private final Holograms holograms;
+
+    public Gens(GenRush plugin) { this.plugin = plugin; this.holograms = new Holograms(plugin, this); }
 
     public void loadAll() {
         for (Gen g : plugin.db().loadGens()) add(g);
@@ -68,7 +71,11 @@ public final class Gens implements Listener {
         if (task != null) task.cancel();
         long every = Math.max(1, plugin.getConfig().getLong("drop-interval-ticks", 100));
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, every, every);
+        holograms.restart();
     }
+
+    /** Removes the gen labels (plugin disable). */
+    public void stop() { holograms.clear(); }
 
     // ------------------------------------------------------------------ storage
 
@@ -77,9 +84,14 @@ public final class Gens implements Listener {
         byOwner.computeIfAbsent(g.owner(), k -> new HashSet<>()).add(g.key());
     }
 
+    Gen byKey(String key) { return gens.get(key); }
+
+    java.util.Collection<Gen> all() { return gens.values(); }
+
     private void remove(Gen g) {
         gens.remove(g.key());
         piles.remove(g.key());
+        holograms.remove(g.key());
         Set<String> own = byOwner.get(g.owner());
         if (own != null) { own.remove(g.key()); if (own.isEmpty()) byOwner.remove(g.owner()); }
         plugin.db().deleteGen(g);
@@ -88,11 +100,19 @@ public final class Gens implements Listener {
     private void update(Gen g) {
         gens.put(g.key(), g);
         plugin.db().saveGen(g);
+        if (g.chunkLoaded()) holograms.show(g);
     }
 
     public Gen at(Block b) { return gens.get(Gen.key(b)); }
 
-    public int placed(UUID id) { Set<String> s = byOwner.get(id); return s == null ? 0 : s.size(); }
+    /** Gens a player has placed, every gen in a stack counted. */
+    public int placed(UUID id) {
+        Set<String> s = byOwner.get(id);
+        if (s == null) return 0;
+        int n = 0;
+        for (String k : s) { Gen g = gens.get(k); if (g != null) n += g.amount(); }
+        return n;
+    }
 
     public List<Gen> of(UUID id) {
         List<Gen> out = new ArrayList<>();
@@ -158,23 +178,33 @@ public final class Gens implements Listener {
         }
     }
 
+    /** One drop of a gen (a stack drops its amount at once). */
     private void drop(Gen g, Tier t, int maxPile) {
         UUID pileId = piles.get(g.key());
         Entity e = pileId == null ? null : Bukkit.getEntity(pileId);
         Location at = g.dropLocation();
         if (at == null) return;
+        int add = Math.max(1, g.amount());
         // stack onto the last drop while it still lies on the gen; once it flows away (to a Collector Hopper) drop a new one
         if (e instanceof Item pile && pile.isValid() && Tiers.dropTier(pile.getItemStack()) == t.id()
                 && pile.getWorld().equals(at.getWorld()) && pile.getLocation().distanceSquared(at) < 1) {
             ItemStack s = pile.getItemStack();
-            if (s.getAmount() >= Math.min(maxPile, s.getMaxStackSize())) return;   // pile full: stop until picked up
-            s.setAmount(s.getAmount() + 1);
+            int cap = Math.max(Math.min(maxPile, s.getMaxStackSize()), Math.min(add, s.getMaxStackSize()));
+            if (s.getAmount() >= cap) return;   // pile full: stop until picked up
+            s.setAmount(Math.min(cap, s.getAmount() + add));
             pile.setItemStack(s);
             return;
         }
-        Item item = at.getWorld().dropItem(at, plugin.tiers().drop(t), it -> it.setVelocity(new org.bukkit.util.Vector()));
-        item.setCanMobPickup(false);
-        piles.put(g.key(), item.getUniqueId());
+        ItemStack d = plugin.tiers().drop(t);
+        int per = d.getMaxStackSize();
+        // a big stack drops in full item stacks (one entity per 64), the last one is the new pile
+        for (int left = add; left > 0; left -= per) {
+            ItemStack one = d.clone();
+            one.setAmount(Math.min(per, left));
+            Item item = at.getWorld().dropItem(at, one, it -> it.setVelocity(new org.bukkit.util.Vector()));
+            item.setCanMobPickup(false);
+            piles.put(g.key(), item.getUniqueId());
+        }
     }
 
     /**
@@ -224,7 +254,7 @@ public final class Gens implements Listener {
     public boolean upgrade(Player p, Gen g, boolean quiet) {
         Tier t = plugin.tiers().get(g.tier()), n = t == null ? null : plugin.tiers().next(g.tier());
         if (n == null) { if (!quiet) plugin.msg(p, "max-tier"); return false; }
-        double cost = t.upgradeCost();
+        double cost = t.upgradeCost() * Math.max(1, g.amount());   // a stack upgrades every gen in it
         if (!plugin.eco().has(p, cost)) { if (!quiet) plugin.msg(p, "not-enough", Map.of("cost", Num.fmt(cost))); return false; }
         plugin.eco().withdrawPlayer(p, cost);
         Gen up = g.withTier(n.id());
@@ -233,7 +263,7 @@ public final class Gens implements Listener {
         Block b = up.block();
         if (b != null) b.setType(n.block(), false);
         if (!quiet) {
-            plugin.msg(p, "upgraded", Map.of("name", n.name(), "cost", Num.fmt(cost)));
+            plugin.msg(p, "upgraded", Map.of("name", n.name(), "cost", Num.fmt(cost), "amount", String.valueOf(up.amount())));
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
         }
         return true;
@@ -278,21 +308,42 @@ public final class Gens implements Listener {
             return;
         }
         Block b = e.getBlock();
-        Gen g = new Gen(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), p.getUniqueId(), tier);
+        Gen g = new Gen(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), p.getUniqueId(), tier, 1);
         add(g);
         plugin.db().saveGen(g);
+        holograms.show(g);
         plugin.msg(p, "placed", Map.of("name", t.name(), "placed", String.valueOf(placed(p.getUniqueId())), "slots", String.valueOf(slots(p))));
     }
 
-    /** Only the owner (or an admin) can pick a gen up; it goes back to their inventory as an item. */
+    /** Gens are never mined: left-click picks them up (see onLeftClick). */
     @EventHandler(priority = EventPriority.LOW)
     public void onBreak(BlockBreakEvent e) {
-        Gen g = at(e.getBlock());
+        if (at(e.getBlock()) != null) e.setCancelled(true);
+    }
+
+    private final Map<UUID, Long> lastTake = new HashMap<>();
+
+    /** Left-click your gen: take 1 gen off the stack. Sneak + left-click: take the whole stack. Owner or admin only. */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onLeftClick(PlayerInteractEvent e) {
+        if (e.getAction() != Action.LEFT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND || e.getClickedBlock() == null) return;
+        Gen g = at(e.getClickedBlock());
         if (g == null) return;
         e.setCancelled(true);
         Player p = e.getPlayer();
+        long now = System.currentTimeMillis();
+        Long last = lastTake.get(p.getUniqueId());
+        if (last != null && now - last < 150) return;   // one click can fire twice
+        lastTake.put(p.getUniqueId(), now);
         if (!g.owner().equals(p.getUniqueId()) && !p.hasPermission("genrush.admin")) { plugin.msg(p, "not-yours"); return; }
-        pickUp(p, g);
+        if (p.isSneaking() || g.amount() <= 1) { pickUp(p, g); return; }
+        Tier t = plugin.tiers().get(g.tier());
+        if (t == null) return;
+        Gen s = g.withAmount(g.amount() - 1);
+        update(s);
+        for (ItemStack rest : p.getInventory().addItem(plugin.tiers().genItem(t, 1)).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
+        plugin.msg(p, "took-one", Map.of("name", t.name(), "amount", String.valueOf(s.amount())));
+        p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.2f);
     }
 
     public void pickUp(Player p, Gen g) {
@@ -301,23 +352,64 @@ public final class Gens implements Listener {
         Block b = g.block();
         if (b != null) b.setType(Material.AIR, false);
         if (t == null) return;
-        for (ItemStack left : p.getInventory().addItem(plugin.tiers().genItem(t, 1)).values())
-            p.getWorld().dropItemNaturally(p.getLocation(), left);
-        plugin.msg(p, "picked-up", Map.of("name", t.name()));
+        ItemStack one = plugin.tiers().genItem(t, 1);
+        for (int left = Math.max(1, g.amount()); left > 0; left -= one.getMaxStackSize()) {
+            ItemStack give = one.clone();
+            give.setAmount(Math.min(one.getMaxStackSize(), left));
+            for (ItemStack rest : p.getInventory().addItem(give).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
+        }
+        plugin.msg(p, "picked-up", Map.of("name", t.name(), "amount", String.valueOf(g.amount())));
     }
 
-    /** Sneak + right-click: upgrade. */
+    /** Sneak + right-click: upgrade. Right-click with gens of the same tier: stack them in. Empty hand: what it is. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND || e.getClickedBlock() == null) return;
         Gen g = at(e.getClickedBlock());
         if (g == null) return;
         Player p = e.getPlayer();
-        if (!p.isSneaking()) return;
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (!p.isSneaking() && Tiers.genTier(hand) >= 0) {
+            e.setCancelled(true);   // no placing next to it
+            stack(p, g, hand);
+            return;
+        }
+        if (!p.isSneaking()) {
+            Tier t = plugin.tiers().get(g.tier());
+            if (hand.getType().isAir() && t != null)
+                dev.slotmc.genrush.util.Text.actionBar(p, dev.slotmc.genrush.util.Text.replace(plugin.getConfig().getString("messages.stack-info", "&f{amount}x {name}"),
+                        Map.of("amount", String.valueOf(g.amount()), "name", t.name())));
+            return;
+        }
         e.setCancelled(true);
         if (!g.owner().equals(p.getUniqueId())) { plugin.msg(p, "not-yours"); return; }
         upgrade(p, g, false);
     }
+
+    /** Adds the gens in the player's hand to their gen (same tier), as far as stack.max and their free slots allow. */
+    private void stack(Player p, Gen g, ItemStack hand) {
+        if (!plugin.getConfig().getBoolean("stack.enabled", true)) return;
+        if (!g.owner().equals(p.getUniqueId())) { plugin.msg(p, "not-yours"); return; }
+        Tier t = plugin.tiers().get(g.tier());
+        if (t == null) return;
+        if (Tiers.genTier(hand) != g.tier()) { plugin.msg(p, "stack-same-tier", Map.of("name", t.name())); return; }
+        int max = Math.max(1, plugin.getConfig().getInt("stack.max", 1000));
+        if (g.amount() >= max) { plugin.msg(p, "stack-full", Map.of("max", String.valueOf(max))); return; }
+        int free = slots(p) - placed(p.getUniqueId());
+        if (free <= 0) { plugin.msg(p, "no-slots", Map.of("slots", String.valueOf(slots(p)))); return; }
+        int add = Math.min(hand.getAmount(), Math.min(max - g.amount(), free));
+        hand.setAmount(hand.getAmount() - add);
+        p.getInventory().setItemInMainHand(hand.getAmount() <= 0 ? null : hand);
+        Gen s = g.withAmount(g.amount() + add);
+        update(s);
+        plugin.msg(p, "stacked", Map.of("added", String.valueOf(add), "amount", String.valueOf(s.amount()), "name", t.name(),
+                "placed", String.valueOf(placed(p.getUniqueId())), "slots", String.valueOf(slots(p))));
+        p.playSound(p.getLocation(), Sound.BLOCK_STONE_PLACE, 0.8f, 1.2f);
+    }
+
+    /** Gen labels saved with a chunk (or left from before a restart) are removed when they load. */
+    @EventHandler
+    public void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent e) { holograms.cleanup(e.getEntities()); }
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent e) { e.blockList().removeIf(b -> at(b) != null); }

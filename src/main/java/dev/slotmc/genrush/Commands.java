@@ -84,6 +84,7 @@ public final class Commands implements TabExecutor {
                 } else if (player(s) instanceof Player p) plugin.msg(p, "credits", Map.of("credits", Num.commas(plugin.credits().get(p.getUniqueId()))));
             }
             case "link" -> { if (player(s) instanceof Player p) plugin.discord().link(p); }
+            case "island" -> island(s, a);
             case "unlink" -> { if (player(s) instanceof Player p) plugin.discord().unlink(p); }
             case "discord" -> plugin.msg(s, "discord-invite", Map.of("invite", plugin.getConfig().getString("discord.invite", "")));
             case "autoprestige" -> { if (player(s) instanceof Player p) plugin.profiles().toggleAuto(p); }
@@ -108,6 +109,32 @@ public final class Commands implements TabExecutor {
         plugin.zones().use(p, z);   // a field shared by the mine and the farm shows this one
         if (a.length > 0 && a[0].equalsIgnoreCase("tp")) plugin.zones().teleport(p, z);
         else plugin.zones().openMenu(p, z);
+    }
+
+    /** /island (/is): home or a new island, sethome, invite, accept, kick, leave, info, delete; admins: tp. */
+    private void island(CommandSender s, String[] a) {
+        if (!(player(s) instanceof Player p)) return;
+        var is = plugin.islands();
+        String sub = a.length == 0 ? "menu" : a[0].toLowerCase();
+        String arg = a.length > 1 ? a[1] : null;
+        switch (sub) {
+            case "menu" -> is.openMenu(p);
+            case "home", "go", "create" -> is.home(p);
+            case "members" -> is.openMembers(p);
+            case "quit" -> is.quit(p);
+            case "sethome" -> is.setHome(p);
+            case "invite" -> { if (arg == null) plugin.msg(p, "island-invite-how"); else is.invite(p, arg); }
+            case "accept", "join" -> is.accept(p);
+            case "kick", "remove" -> { if (arg == null) plugin.msg(p, "island-usage"); else is.kick(p, arg); }
+            case "leave" -> is.leave(p);
+            case "info" -> is.info(p, is.of(p.getUniqueId()));
+            case "delete" -> is.delete(p, arg != null && arg.equalsIgnoreCase("confirm"));
+            case "tp" -> {
+                if (p.hasPermission("genrush.admin") && arg != null) is.adminTp(p, arg);
+                else plugin.msg(p, "island-usage");
+            }
+            default -> plugin.msg(p, "island-usage");
+        }
     }
 
     private Player player(CommandSender s) {
@@ -311,6 +338,11 @@ public final class Commands implements TabExecutor {
         if (name.equals("collector") && a.length == 1) out.add("buy");
         if (name.equals("store") && a.length == 1) out.addAll(plugin.store().categories());
         if (name.equals("sell") && a.length == 1) out.add("all");
+        if (name.equals("island")) {
+            if (a.length == 1) out.addAll(List.of("home", "members", "sethome", "invite", "accept", "kick", "leave", "info", "delete"));
+            else if (a.length == 2 && a[0].equalsIgnoreCase("invite")) return null;
+            else if (a.length == 2 && a[0].equalsIgnoreCase("kick") && s instanceof Player p) out.addAll(plugin.islands().memberNames(p));
+        }
         if ((name.equals("tokens") || name.equals("keys")) && a.length == 1) return null;
         if (name.equals("gensadmin")) {
             if (a.length == 1) out.addAll(List.of("give", "setslots", "prestige", "tokens", "level", "toollevel", "tool", "collector", "credits", "setspawn", "zone", "paste", "reload"));
