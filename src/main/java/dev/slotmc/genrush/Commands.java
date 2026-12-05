@@ -83,6 +83,9 @@ public final class Commands implements TabExecutor {
                     plugin.msg(s, "credits-other", Map.of("player", String.valueOf(op.getName()), "credits", Num.commas(plugin.credits().get(op.getUniqueId()))));
                 } else if (player(s) instanceof Player p) plugin.msg(p, "credits", Map.of("credits", Num.commas(plugin.credits().get(p.getUniqueId()))));
             }
+            case "link" -> { if (player(s) instanceof Player p) plugin.discord().link(p); }
+            case "unlink" -> { if (player(s) instanceof Player p) plugin.discord().unlink(p); }
+            case "discord" -> plugin.msg(s, "discord-invite", Map.of("invite", plugin.getConfig().getString("discord.invite", "")));
             case "autoprestige" -> { if (player(s) instanceof Player p) plugin.profiles().toggleAuto(p); }
             case "autosell" -> { if (player(s) instanceof Player p) plugin.tools().toggleAutosell(p); }
             case "tokens" -> {
@@ -102,6 +105,7 @@ public final class Commands implements TabExecutor {
         if (!(player(s) instanceof Player p)) return;
         Zone z = plugin.zones().get(id);
         if (z == null) { Text.send(p, "&cThere is no " + id + " yet."); return; }
+        plugin.zones().use(p, z);   // a field shared by the mine and the farm shows this one
         if (a.length > 0 && a[0].equalsIgnoreCase("tp")) plugin.zones().teleport(p, z);
         else plugin.zones().openMenu(p, z);
     }

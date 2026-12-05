@@ -79,6 +79,8 @@ public final class Zones implements Listener {
     /** Players currently inside a zone (hidden from everyone). */
     private final Set<UUID> inZone = new HashSet<>();
     private final Map<UUID, int[]> rate = new HashMap<>();   // {second, breaks}
+    /** Tool mode per player (pickaxe = MINE, hoe = FARM): which of two zones sharing spots they see. Packet threads. */
+    private final Map<UUID, Zone.Type> modes = new ConcurrentHashMap<>();
     private YamlConfiguration cfg;
     private BukkitTask task;
     private int ticks;
@@ -96,6 +98,8 @@ public final class Zones implements Listener {
         if (sec != null) for (String id : sec.getKeys(false)) {
             try {
                 Zone z = new Zone(id, sec.getConfigurationSection(id));
+                try { z.brokenId = SpigotConversionUtil.fromBukkitBlockData(Bukkit.createBlockData(z.brokenBlock)).getGlobalId(); }
+                catch (IllegalArgumentException e) { plugin.getLogger().warning("zones.yml " + id + ": bad broken-block " + z.brokenBlock); }
                 loadChoices(z);
                 z.load(file(z));
                 zones.put(id, z);
@@ -103,8 +107,21 @@ public final class Zones implements Listener {
                 plugin.getLogger().log(Level.WARNING, "zones.yml " + id + ": " + e.getMessage());
             }
         }
+        // zones with spots-from use another zone's spots (one field for the mine and the farm)
+        for (Zone z : zones.values()) {
+            if (z.spotsFrom.isEmpty()) continue;
+            Zone src = zones.get(z.spotsFrom);
+            if (src == null || src == z) { plugin.getLogger().warning("zones.yml " + z.id + ": spots-from " + z.spotsFrom + " isn't a zone"); continue; }
+            z.setPositions(Zone.shift(src.positions(), z.spotsOffsetY));
+            z.twins.add(src);
+            src.twins.add(z);
+        }
         views.clear();
-        for (Player p : Bukkit.getOnlinePlayers()) for (Zone z : zones.values()) sendAll(p, z);
+        modes.clear();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            modeChanged(p, plugin.tools().data(p).mode, false);
+            for (Zone z : zones.values()) sendAll(p, z);
+        }
         StringJoiner j = new StringJoiner(", ");
         for (Zone z : zones.values()) j.add(z.id + " (" + z.size() + " spots, " + z.choices.size() + " choices)");
         plugin.getLogger().info("Zones: " + (zones.isEmpty() ? "none" : j.toString()));
@@ -182,21 +199,76 @@ public final class Zones implements Listener {
         return null;
     }
 
+    /** Like {@link #zoneAt(String, int, int, int)}, but where zones share spots, the one this player sees. */
+    public Zone zoneAt(Player p, String world, int x, int y, int z) {
+        for (Zone zone : zones.values())
+            if (zone.worldName.equals(world) && zone.contains(x, y, z) && visible(p, zone) && zone.index(x, y, z) >= 0) return zone;
+        return null;
+    }
+
+    /**
+     * Whether the player sees this zone's blocks. A zone of its own always; of zones sharing spots, the one that
+     * fits the tool's mode (pickaxe → mine, hoe → farm), or the first one if none fits. Safe on packet threads.
+     */
+    public boolean visible(Player p, Zone z) {
+        if (z.twins.isEmpty()) return true;
+        Zone.Type mode = modes.getOrDefault(p.getUniqueId(), Zone.Type.MINE);
+        if (z.type == mode) return true;
+        for (Zone t : z.twins) if (t.type == mode) return false;
+        return z.spotsFrom.isEmpty();
+    }
+
+    /** The tool switched to "pickaxe" or "hoe": a shared field now shows the other zone. */
+    public void modeChanged(Player p, String mode) { modeChanged(p, mode, true); }
+
+    private void modeChanged(Player p, String mode, boolean send) {
+        Zone.Type t = "hoe".equals(mode) ? Zone.Type.FARM : Zone.Type.MINE;
+        if (modes.put(p.getUniqueId(), t) == t || !send) return;
+        // first the real blocks where the zone that is now hidden had its fake ones, then the zone now shown
+        for (Zone z : zones.values()) if (!z.twins.isEmpty() && !visible(p, z)) sendReal(p, z);
+        for (Zone z : zones.values()) if (!z.twins.isEmpty() && visible(p, z)) sendAll(p, z);
+    }
+
+    /** Sends the server's own blocks at a zone's spots (main thread). */
+    private void sendReal(Player p, Zone z) {
+        World w = z.world();
+        if (w == null || !p.getWorld().equals(w)) return;
+        for (long key : z.columnKeys()) {
+            int cx = (int) (key >> 32), cz = (int) key;
+            if (!w.isChunkLoaded(cx, cz)) continue;
+            Map<Integer, List<WrapperPlayServerMultiBlockChange.EncodedBlock>> sections = new HashMap<>();
+            for (int i : z.column(key)) {
+                long ps = z.at(i);
+                int x = Zone.x(ps), y = Zone.y(ps), zz = Zone.z(ps);
+                int id = SpigotConversionUtil.fromBukkitBlockData(w.getBlockAt(x, y, zz).getBlockData()).getGlobalId();
+                sections.computeIfAbsent(y >> 4, k -> new ArrayList<>()).add(new WrapperPlayServerMultiBlockChange.EncodedBlock(id, x, y, zz));
+            }
+            for (Map.Entry<Integer, List<WrapperPlayServerMultiBlockChange.EncodedBlock>> e : sections.entrySet())
+                PacketEvents.getAPI().getPlayerManager().sendPacketSilently(p, new WrapperPlayServerMultiBlockChange(
+                        new Vector3i(cx, e.getKey(), cz), true, e.getValue().toArray(new WrapperPlayServerMultiBlockChange.EncodedBlock[0])));
+        }
+    }
+
+    /** /mine or /farm on a shared field: switch the tool so the player sees that zone. */
+    public void use(Player p, Zone z) {
+        if (!z.twins.isEmpty()) plugin.tools().switchMode(p, z.type == Zone.Type.FARM ? "hoe" : "pickaxe");
+    }
+
     /** Client block id the player should see at a spot. */
-    int shown(View v, int index) {
-        if (v.choice == null) return 0;
+    int shown(Zone z, View v, int index) {
+        if (v.choice == null) return z.brokenId;
         long[] b = v.broken.get(index);
         if (b == null) return v.choice.fullId();
         int[] st = v.choice.stages();
-        return st.length == 0 ? 0 : st[(int) Math.min(st.length - 1, b[1])];
+        return st.length == 0 ? z.brokenId : st[(int) Math.min(st.length - 1, b[1])];
     }
 
     /** Client block id for (x, y, z) for this player, or -1 if it isn't a spot. Safe on packet threads. */
     public int fakeId(Player p, String world, int x, int y, int z) {
         for (Zone zone : zones.values()) {
-            if (!zone.worldName.equals(world) || !zone.contains(x, y, z)) continue;
+            if (!zone.worldName.equals(world) || !zone.contains(x, y, z) || !visible(p, zone)) continue;
             int i = zone.index(x, y, z);
-            if (i >= 0) return shown(view(p, zone), i);
+            if (i >= 0) return shown(zone, view(p, zone), i);
         }
         return -1;
     }
@@ -210,14 +282,14 @@ public final class Zones implements Listener {
 
     void sendColumn(Player p, Zone z, int cx, int cz) {
         int[] idx = z.column(Zone.column(cx, cz));
-        if (idx.length == 0) return;
+        if (idx.length == 0 || !visible(p, z)) return;
         View v = view(p, z);
         Map<Integer, List<WrapperPlayServerMultiBlockChange.EncodedBlock>> sections = new HashMap<>();
         for (int i : idx) {
             long ps = z.at(i);
             int y = Zone.y(ps);
             sections.computeIfAbsent(y >> 4, k -> new ArrayList<>())
-                    .add(new WrapperPlayServerMultiBlockChange.EncodedBlock(shown(v, i), Zone.x(ps), y, Zone.z(ps)));
+                    .add(new WrapperPlayServerMultiBlockChange.EncodedBlock(shown(z, v, i), Zone.x(ps), y, Zone.z(ps)));
         }
         for (Map.Entry<Integer, List<WrapperPlayServerMultiBlockChange.EncodedBlock>> e : sections.entrySet())
             PacketEvents.getAPI().getPlayerManager().sendPacketSilently(p, new WrapperPlayServerMultiBlockChange(
@@ -225,9 +297,10 @@ public final class Zones implements Listener {
     }
 
     void sendSpot(Player p, Zone z, int index) {
+        if (!visible(p, z)) return;
         long ps = z.at(index);
         PacketEvents.getAPI().getPlayerManager().sendPacketSilently(p,
-                new WrapperPlayServerBlockChange(new Vector3i(Zone.x(ps), Zone.y(ps), Zone.z(ps)), shown(view(p, z), index)));
+                new WrapperPlayServerBlockChange(new Vector3i(Zone.x(ps), Zone.y(ps), Zone.z(ps)), shown(z, view(p, z), index)));
     }
 
     // ------------------------------------------------------------------ breaking
@@ -279,7 +352,7 @@ public final class Zones implements Listener {
             long ps = z.at(i);
             int x = Zone.x(ps), y = Zone.y(ps), zz = Zone.z(ps);
             long key = (((long) (x >> 4)) << 42) ^ (((long) (zz >> 4) & 0x3FFFFF) << 20) ^ ((y >> 4) & 0xFFFFF);
-            sections.computeIfAbsent(key, k -> new ArrayList<>()).add(new WrapperPlayServerMultiBlockChange.EncodedBlock(shown(v, i), x, y, zz));
+            sections.computeIfAbsent(key, k -> new ArrayList<>()).add(new WrapperPlayServerMultiBlockChange.EncodedBlock(shown(z, v, i), x, y, zz));
         }
         for (List<WrapperPlayServerMultiBlockChange.EncodedBlock> list : sections.values()) {
             var first = list.get(0);
@@ -413,6 +486,7 @@ public final class Zones implements Listener {
 
     /** A player who just joined: hide them from / show them players in zones. */
     public void joined(Player p) {
+        modeChanged(p, plugin.tools().data(p).mode, false);
         for (UUID id : inZone) {
             Player o = Bukkit.getPlayer(id);
             if (o != null && o != p) { hide(p, o); hide(o, p); }
@@ -454,6 +528,7 @@ public final class Zones implements Listener {
         v.choice = c;
         v.broken.clear();
         plugin.profiles().setChoice(p.getUniqueId(), z.id, c.id());
+        use(p, z);
         sendAll(p, z);
         msg(p, "selected", Map.of("name", c.name()));
     }
@@ -515,6 +590,7 @@ public final class Zones implements Listener {
      * (after re-pasting a changed build).
      */
     public void scan(CommandSender s, Zone z, boolean reset) {
+        if (!z.spotsFrom.isEmpty()) { Text.send(s, "&c" + z.id + " uses the spots of " + z.spotsFrom + ": scan that one."); return; }
         World w = z.world();
         if (w == null) { Text.send(s, "&cWorld " + z.worldName + " isn't loaded."); return; }
         Set<Long> all = new HashSet<>();
@@ -534,8 +610,12 @@ public final class Zones implements Listener {
             }
         z.setPositions(all.stream().mapToLong(Long::longValue).toArray());
         try { z.save(file(z)); } catch (IOException e) { Text.send(s, "&cCould not save: " + e.getMessage()); return; }
-        for (Map<String, View> m : views.values()) { View v = m.get(z.id); if (v != null) v.broken.clear(); }
-        for (Player p : Bukkit.getOnlinePlayers()) sendAll(p, z);
+        List<Zone> changed = new ArrayList<>(List.of(z));
+        for (Zone t : z.twins) if (t.spotsFrom.equals(z.id)) { t.setPositions(Zone.shift(z.positions(), t.spotsOffsetY)); changed.add(t); }
+        for (Zone c : changed) {
+            for (Map<String, View> m : views.values()) { View v = m.get(c.id); if (v != null) v.broken.clear(); }
+            for (Player p : Bukkit.getOnlinePlayers()) sendAll(p, c);
+        }
         Text.send(s, "&aZone " + z.id + ": " + found + " new spots, " + z.size() + " in total.");
     }
 
@@ -554,6 +634,7 @@ public final class Zones implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
         views.remove(id);
+        modes.remove(id);
         rate.remove(id);
         inZone.remove(id);
         hiddenFor.remove(id);

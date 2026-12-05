@@ -265,6 +265,7 @@ public final class Tools implements Listener {
         d.mode = mode;
         d.dirty = true;
         refresh(p);
+        plugin.zones().modeChanged(p, mode);
         p.playSound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_DIAMOND, 0.7f, 1.2f);
     }
 

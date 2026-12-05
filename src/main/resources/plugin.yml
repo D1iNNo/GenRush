@@ -31,6 +31,13 @@ commands:
     aliases: [shop, donate]
   credits:
     description: Your Credits (buy them on store.gensrush.net).
+  link:
+    description: Link your Minecraft account to Discord (gives a code for /link in Discord).
+  unlink:
+    description: Unlink your Discord account.
+  discord:
+    description: Our Discord invite.
+    aliases: [dc]
   autoprestige:
     description: Prestige by itself as soon as you have the Level and money.
     aliases: [autopres, ap]

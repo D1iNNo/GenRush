@@ -6,6 +6,12 @@
 # the markers inside min/max into spots (air on the server) and saves them in zones/<zone>.bin. To add spots
 # later, place more marker blocks and scan again (old spots are kept).
 #
+# One field for both: give the mine "spots-from: farm" (and the farm's min / max). It then uses the farm's spots,
+# and each player sees the zone that fits their tool: pickaxe = ores, hoe = crops. Switching the tool, /mine,
+# /farm or picking an ore / crop flips it. Scan the farm (the mine follows). "spots-offset-y: -1" puts the ores one
+# block lower (in the farmland), and "broken-block: minecraft:farmland[moisture=7]" shows farmland where an ore was
+# mined until it comes back (default air).
+#
 # choices: block = what the spot looks like (farm: the grown crop, younger ages show while it grows back),
 #          item / amount = what breaking one gives, value = sell price each, prestige = prestige needed,
 #          icon = menu item (default: the item). The zone id is the command: /mine, /farm.

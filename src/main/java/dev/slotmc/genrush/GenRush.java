@@ -3,6 +3,7 @@ package dev.slotmc.genrush;
 import com.github.retrooper.packetevents.PacketEvents;
 import dev.slotmc.genrush.build.Paster;
 import dev.slotmc.genrush.gen.Collector;
+import dev.slotmc.genrush.discord.DiscordBridge;
 import dev.slotmc.genrush.store.Credits;
 import dev.slotmc.genrush.store.Store;
 import dev.slotmc.genrush.gen.Gens;
@@ -44,6 +45,7 @@ public final class GenRush extends JavaPlugin {
     private Collector collector;
     private Credits credits;
     private Store store;
+    private DiscordBridge discord;
     private Tools tools;
     private ToolMenus toolMenus;
     private final Paster paster = new Paster();
@@ -79,6 +81,7 @@ public final class GenRush extends JavaPlugin {
         collector = new Collector(this);
         credits = new Credits(this);
         store = new Store(this);
+        discord = new DiscordBridge(this);
         toolMenus = new ToolMenus(this);
         reloadAll();
         gens.loadAll();
@@ -93,17 +96,19 @@ public final class GenRush extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(tools, this);
         Bukkit.getPluginManager().registerEvents(chat, this);
         Bukkit.getPluginManager().registerEvents(collector, this);
+        Bukkit.getPluginManager().registerEvents(discord, this);
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new Placeholders(this).register();
         Bukkit.getPluginManager().registerEvents(new Menu.Listen(), this);
         packets = new ZonePackets(this);
         PacketEvents.getAPI().getEventManager().registerListener(packets);
         Commands cmds = new Commands(this);
-        for (String c : new String[]{"gens", "sell", "gensadmin", "mine", "farm", "prestige", "spawn", "pickaxe", "backpack", "autosell", "tokens", "keys", "autoprestige", "collector", "store", "credits"}) {
+        for (String c : new String[]{"gens", "sell", "gensadmin", "mine", "farm", "prestige", "spawn", "pickaxe", "backpack", "autosell", "tokens", "keys", "autoprestige", "collector", "store", "credits", "link", "unlink", "discord"}) {
             var pc = getCommand(c);
             pc.setExecutor(cmds);
             pc.setTabCompleter(cmds);
         }
         gens.start();
+        discord.start();
         zones.start();
         spawn.start();
         profiles.start();
@@ -114,13 +119,14 @@ public final class GenRush extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (discord != null) discord.stop();
         if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
         if (tools != null) tools.saveDirty();
         if (collector != null) collector.saveDirty();
         if (db != null) db.close();
     }
 
-    /** Reloads config.yml, gens.yml, zones.yml, tool.yml and store.yml. */
+    /** Reloads config.yml, gens.yml, zones.yml, tool.yml and store.yml, and reconnects to the Discord bot. */
     public void reloadAll() {
         reloadConfig();
         gensCfg = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "gens.yml"));
@@ -130,6 +136,7 @@ public final class GenRush extends JavaPlugin {
         zones.load();
         tools.load();
         store.load();
+        if (discord != null) discord.restart();
         paster.setPerTick(getConfig().getInt("paste-blocks-per-tick", 60000));
     }
 
@@ -154,6 +161,7 @@ public final class GenRush extends JavaPlugin {
     public Collector collector() { return collector; }
     public Credits credits() { return credits; }
     public Store store() { return store; }
+    public DiscordBridge discord() { return discord; }
     public ToolMenus toolMenus() { return toolMenus; }
     public Paster paster() { return paster; }
     public Economy eco() { return eco; }

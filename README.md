@@ -29,6 +29,7 @@ packet-based **mine** and **farm** next to spawn, an enchantable **tool** (picka
   `IdeaProjects/gensrush-store`). Each Tebex package runs `gensadmin credits give {username} <amount>` on server
   "GenRush" through the Tebex plugin (`tebex-bukkit`, set up with `/tebex secret <key>`). The player must have joined once.
 - `/store` (Credit Shop, `store.yml`) sells ranks (with upgrades: pay the difference) and Collector Hoppers for Credits.
+- Discord: the GensRush bot (separate repo `gensrush-bot`) is reached through `discord/DiscordBridge`, config.yml `discord:` (url + shared key). It carries in-game chat to #game-chat and back, joins / quits, server status, `/link` codes and each linked player's rank for their Discord role.
 
 **Collector Hopper** (`config.yml` collector)
 - A placeable hopper item (`/collector buy` or the `/gens` menu, up to `max-per-player`). Gen drops that flow into
@@ -44,6 +45,9 @@ packet-based **mine** and **farm** next to spawn, an enchantable **tool** (picka
 - Hitting a spot with your tool breaks it instantly and puts the item in your backpack. It comes back for you
   after `regen-seconds` (crops grow back through their stages). Other players' mining doesn't affect yours.
 - Players inside the mine or farm don't see each other in the world; they stay in the tab list.
+- One field can be both (`spots-from: farm` on the mine): you see ores while your tool is a pickaxe and crops while
+  it is a hoe. Switching the tool, `/mine`, `/farm` or picking an ore / crop flips the field. The live server
+  does this with the wheat field of the Cherry Farm spawn.
 - `/sell` (`/sellall`, `/sell all`) sells the backpack together with gen drops in the inventory.
 
 **Tool** (`tool.yml`)
@@ -140,6 +144,8 @@ on the game port (`simple_self_host`, `server_address: <ip>:<port>`).
 | `/tokens [player]` | Tokens |
 | `/store` (`/shop`, `/donate`) | the Credit Shop |
 | `/credits [player]` | Credit balance |
+| `/link` | code to link the account in Discord (`/link <code>` there), `/unlink` |
+| `/discord` (`/dc`) | the Discord invite |
 | `/collector` (`/hopper`) | your Collector Hoppers; `/collector buy` buys one |
 | `/gensadmin credits <give|take|set> <player> <amount>` | change Credits (Tebex uses `give`) |
 | `/gensadmin collector <player> [amount] [upgrades]` | give Collector Hoppers |

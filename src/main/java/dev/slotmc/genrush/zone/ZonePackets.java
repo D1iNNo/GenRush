@@ -58,7 +58,7 @@ public final class ZonePackets extends PacketListenerAbstract {
             DiggingAction a = dig.getAction();
             if (a != DiggingAction.START_DIGGING && a != DiggingAction.FINISHED_DIGGING && a != DiggingAction.CANCELLED_DIGGING) return;
             Vector3i pos = dig.getBlockPosition();
-            Zone z = plugin.zones().zoneAt(w, pos.getX(), pos.getY(), pos.getZ());
+            Zone z = plugin.zones().zoneAt(p, w, pos.getX(), pos.getY(), pos.getZ());
             if (z == null) return;
             event.setCancelled(true);
             int seq = dig.getSequence();
@@ -75,10 +75,10 @@ public final class ZonePackets extends PacketListenerAbstract {
             if (w == null) return;
             WrapperPlayClientPlayerBlockPlacement place = new WrapperPlayClientPlayerBlockPlacement(event);
             Vector3i pos = place.getBlockPosition();
-            Zone z = plugin.zones().zoneAt(w, pos.getX(), pos.getY(), pos.getZ());
+            Zone z = plugin.zones().zoneAt(p, w, pos.getX(), pos.getY(), pos.getZ());
             if (z == null) return;
             int index = z.index(pos.getX(), pos.getY(), pos.getZ());
-            if (plugin.zones().shown(plugin.zones().view(p, z), index) == 0) return;   // clicking through a broken spot
+            if (plugin.zones().shown(z, plugin.zones().view(p, z), index) == z.brokenId) return;   // clicking through a broken spot
             event.setCancelled(true);
             int seq = place.getSequence();
             Bukkit.getScheduler().runTask(plugin, () -> {

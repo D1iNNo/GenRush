@@ -36,6 +36,18 @@ public final class Zone {
     public final ConfigurationSection cfg;
     public final List<Choice> choices = new ArrayList<>();
     public final Map<String, Choice> byId = new HashMap<>();
+    /**
+     * spots-from: another zone whose spots this one uses (one field that is both the mine and the farm).
+     * Each player then sees the zone that fits their tool's mode there ({@link #twins}: the zones sharing them).
+     */
+    public final String spotsFrom;
+    public final List<Zone> twins = new ArrayList<>();
+    /** spots-offset-y: the borrowed spots moved up / down (-1: the ores sit in the farmland, under the crops). */
+    public final int spotsOffsetY;
+    /** broken-block: what a broken spot shows until it comes back (air, or e.g. farmland under a shared field). */
+    public final String brokenBlock;
+    /** Client id of {@link #brokenBlock}, set by Zones. */
+    public int brokenId;
 
     /** Packed positions (see {@link #pack}), sorted. */
     private long[] pos = new long[0];
@@ -56,6 +68,17 @@ public final class Zone {
         this.marker = m == null ? Material.SPONGE : m;
         this.regenMs = Math.max(500, (long) (c.getDouble("regen-seconds", 8) * 1000));
         this.spawn = c.getString("spawn", "");
+        this.spotsFrom = c.getString("spots-from", "");
+        this.spotsOffsetY = c.getInt("spots-offset-y", 0);
+        this.brokenBlock = c.getString("broken-block", "minecraft:air");
+    }
+
+    /** Positions moved up / down by dy. */
+    public static long[] shift(long[] p, int dy) {
+        if (dy == 0) return p;
+        long[] out = new long[p.length];
+        for (int i = 0; i < p.length; i++) out[i] = pack(x(p[i]), y(p[i]) + dy, z(p[i]));
+        return out;
     }
 
     public World world() { return Bukkit.getWorld(worldName); }

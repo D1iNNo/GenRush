@@ -250,6 +250,18 @@ menu:
         - "&eClick &7to sell"
       commands: ["[close]", "[player] genrush:sell"]
 
+# Link to the GensRush Discord bot (gensrush-bot repo). The bot runs its own WebSocket server; key = BRIDGE_KEY in the bot's .env.
+discord:
+  enabled: false
+  url: "ws://172.18.0.1:25578"     # the bot's address (172.18.0.1 = the Docker host on the panel)
+  key: ""                          # shared secret, never post it
+  invite: "discord.gg/947NfVGXvw"
+  game-to-discord: true            # in-game chat → #game-chat
+  discord-to-game: true            # #game-chat → in game
+  join-quit: true
+  reconnect-seconds: 15
+  discord-format: "&#5865F2&lDISCORD &8» &f{name}&7: &f{message}"
+
 messages:
   prefix: "&#FFB347&lGENS &8» &7"
   players-only: "&cOnly players can do that."
@@ -273,6 +285,11 @@ messages:
   autoprestige-on: "Auto prestige &aon&7."
   autoprestige-off: "Auto prestige &coff&7."
   autoprestige-no-permission: "&cYou can't use auto prestige."
+  discord-code: "Your link code: &#FFD43B&l{code}&7. Just type it in any channel of our Discord (&#5865F2{invite}&7). It expires in 10 minutes."
+  discord-linked: "&aLinked to Discord account &f{discord}&a! Your rank role is on its way."
+  discord-unlinked: "Your Discord account is unlinked."
+  discord-offline: "&cThe Discord bot is offline right now. Try again later."
+  discord-invite: "Join our Discord: &#5865F2{invite}"
   credits: "You have &#FFD43B{credits} Credits&7. Spend them in &f/store&7, get more on &#FFB347store.gensrush.net&7."
   credits-other: "&f{player}&7 has &#FFD43B{credits} Credits&7."
   credits-received: "You received &#FFD43B{amount} Credits&7! You now have &#FFD43B{credits}&7. Spend them in &f/store&7."
