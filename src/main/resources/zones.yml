@@ -1,0 +1,132 @@
+# The mine and the farm. Their spots are fake blocks (packets): every player sees the ore / crop they picked in
+# /mine or /farm, breaks them only for themselves (instantly, items straight to the inventory, sold with /sell)
+# and they come back for them after regen-seconds. Players inside a zone don't see each other.
+#
+# Spots: the build (tools/world-builder) has marker blocks where the spots go. /gensadmin zone scan <zone> turns
+# the markers inside min/max into spots (air on the server) and saves them in zones/<zone>.bin. To add spots
+# later, place more marker blocks and scan again (old spots are kept).
+#
+# choices: block = what the spot looks like (farm: the grown crop, younger ages show while it grows back),
+#          item / amount = what breaking one gives, value = sell price each, prestige = prestige needed,
+#          icon = menu item (default: the item). The zone id is the command: /mine, /farm.
+
+# blocks a player can break per second at most (instant break + auto clickers)
+max-breaks-per-second: 20
+# how far away a spot may be broken
+reach: 6.5
+# players inside a zone don't see each other in the world (they stay in the tab list)
+hide-players: true
+
+item-lore:
+  - "&7Sells for &a${value}"
+  - "&8/sell"
+
+locked-icon: GRAY_DYE
+choice-lore:
+  selected:
+    - "&7Sells for &a${value}&7 each"
+    - ""
+    - "&a✔ Selected"
+  unlocked:
+    - "&7Sells for &a${value}&7 each"
+    - ""
+    - "&eClick &7to pick"
+  locked:
+    - "&7Sells for &a${value}&7 each"
+    - ""
+    - "&cUnlocks at prestige &f{prestige}&c (&f/prestige&c)"
+nothing-new: "&7nothing new"
+
+messages:
+  selected: "You now get {name}&7."
+  locked: "&c{name}&c unlocks at prestige &f{prestige}&c. &7/prestige"
+  no-spawn: "&cThat area has no spawn set yet."
+
+zones:
+  mine:
+    type: mine
+    world: world
+    min: [76, 96, -108]
+    max: [292, 145, 108]
+    marker: SPONGE
+    spawn: "world,84.5,101,0.5,-90,0"
+    regen-seconds: 6
+    menu:
+      title: "&#7FD4FF&lMine &8- pick your ore"
+      rows: 4
+      filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+      choice-slots: ["10-16", "19-23"]
+      items:
+        info:
+          slot: 4
+          material: IRON_PICKAXE
+          name: "&#7FD4FF&lThe Mine"
+          lore:
+            - "&7Everything in the mine turns into"
+            - "&7the ore you pick, just for you."
+            - "&7Prestige for better ores: &f/prestige"
+            - ""
+            - "&7Prestige: &f{prestige}"
+            - "&7Mining: {selected}"
+        tp:
+          slot: 31
+          material: ENDER_PEARL
+          name: "&#7FD4FF&lGo to the Mine"
+          commands: ["[close]", "[player] genrush:mine tp"]
+    choices:
+      stone:     { name: "&7Stone",          block: "minecraft:stone",          item: COBBLESTONE,     value: 1,     prestige: 0, icon: STONE }
+      coal:      { name: "&8Coal",           block: "minecraft:coal_ore",       item: COAL,            value: 3,     prestige: 0, icon: COAL_ORE }
+      copper:    { name: "&#E07B4FCopper",   block: "minecraft:copper_ore",     item: RAW_COPPER,      value: 8,     prestige: 1, icon: COPPER_ORE }
+      iron:      { name: "&#D8AF93Iron",     block: "minecraft:iron_ore",       item: RAW_IRON,        value: 20,    prestige: 2, icon: IRON_ORE }
+      gold:      { name: "&6Gold",           block: "minecraft:gold_ore",       item: RAW_GOLD,        value: 50,    prestige: 3, icon: GOLD_ORE }
+      redstone:  { name: "&cRedstone",       block: "minecraft:redstone_ore",   item: REDSTONE,        value: 120,   prestige: 4, icon: REDSTONE_ORE }
+      lapis:     { name: "&9Lapis",          block: "minecraft:lapis_ore",      item: LAPIS_LAZULI,    value: 300,   prestige: 5, icon: LAPIS_ORE }
+      emerald:   { name: "&aEmerald",        block: "minecraft:emerald_ore",    item: EMERALD,         value: 750,   prestige: 6, icon: EMERALD_ORE }
+      diamond:   { name: "&bDiamond",        block: "minecraft:diamond_ore",    item: DIAMOND,         value: 1900,  prestige: 7, icon: DIAMOND_ORE }
+      amethyst:  { name: "&dAmethyst",       block: "minecraft:amethyst_block", item: AMETHYST_SHARD,  value: 4700,  prestige: 8, icon: AMETHYST_BLOCK }
+      obsidian:  { name: "&5Obsidian",       block: "minecraft:obsidian",       item: OBSIDIAN,        value: 12000, prestige: 9, icon: OBSIDIAN }
+      debris:    { name: "&#8B5A3CAncient Debris", block: "minecraft:ancient_debris", item: NETHERITE_SCRAP, value: 30000, prestige: 10, icon: ANCIENT_DEBRIS }
+
+  farm:
+    type: farm
+    world: world
+    min: [-290, 99, -104]
+    max: [-82, 110, 104]
+    marker: WET_SPONGE
+    spawn: "world,-74.5,101,0.5,90,0"
+    regen-seconds: 8
+    menu:
+      title: "&#9BE36B&lFarm &8- pick your crop"
+      rows: 4
+      filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+      choice-slots: ["10-16", "19-23"]
+      items:
+        info:
+          slot: 4
+          material: IRON_HOE
+          name: "&#9BE36B&lThe Farm"
+          lore:
+            - "&7Every field grows the crop you"
+            - "&7pick, just for you."
+            - "&7Prestige for better crops: &f/prestige"
+            - ""
+            - "&7Prestige: &f{prestige}"
+            - "&7Farming: {selected}"
+        tp:
+          slot: 31
+          material: ENDER_PEARL
+          name: "&#9BE36B&lGo to the Farm"
+          commands: ["[close]", "[player] genrush:farm tp"]
+    choices:
+      wheat:       { name: "&eWheat",         block: "minecraft:wheat[age=7]",            item: WHEAT,         value: 1,     prestige: 0, icon: WHEAT }
+      carrot:      { name: "&6Carrot",        block: "minecraft:carrots[age=7]",          item: CARROT,        value: 3,     prestige: 0, icon: CARROT }
+      potato:      { name: "&#D9B56APotato",  block: "minecraft:potatoes[age=7]",         item: POTATO,        value: 8,     prestige: 1, icon: POTATO }
+      beetroot:    { name: "&4Beetroot",      block: "minecraft:beetroots[age=3]",        item: BEETROOT,      value: 20,    prestige: 2, icon: BEETROOT }
+      sugarcane:   { name: "&aSugar Cane",    block: "minecraft:sugar_cane",              item: SUGAR_CANE,    value: 50,    prestige: 3, icon: SUGAR_CANE }
+      melon:       { name: "&aMelon",         block: "minecraft:melon",                   item: MELON_SLICE,   value: 120,   prestige: 4, icon: MELON }
+      pumpkin:     { name: "&6Pumpkin",       block: "minecraft:pumpkin",                 item: PUMPKIN,       value: 300,   prestige: 5, icon: PUMPKIN }
+      berries:     { name: "&cSweet Berries", block: "minecraft:sweet_berry_bush[age=3]", item: SWEET_BERRIES, value: 750,   prestige: 6, icon: SWEET_BERRIES }
+      cactus:      { name: "&2Cactus",        block: "minecraft:cactus",                  item: CACTUS,        value: 1900,  prestige: 7, icon: CACTUS }
+      netherwart:  { name: "&4Nether Wart",   block: "minecraft:nether_wart[age=3]",      item: NETHER_WART,   value: 4700,  prestige: 8, icon: NETHER_WART }
+      chorus:      { name: "&5Chorus",        block: "minecraft:chorus_flower",           item: CHORUS_FRUIT,  value: 12000, prestige: 9, icon: CHORUS_FLOWER }
+      torchflower: { name: "&#FF9F43Torchflower", block: "minecraft:torchflower",         item: TORCHFLOWER,   value: 30000, prestige: 10, icon: TORCHFLOWER }

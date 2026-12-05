@@ -161,31 +161,43 @@ public final class Gens implements Listener {
     private void drop(Gen g, Tier t, int maxPile) {
         UUID pileId = piles.get(g.key());
         Entity e = pileId == null ? null : Bukkit.getEntity(pileId);
-        if (e instanceof Item pile && pile.isValid() && Tiers.dropTier(pile.getItemStack()) == t.id()) {
+        Location at = g.dropLocation();
+        if (at == null) return;
+        // stack onto the last drop while it still lies on the gen; once it flows away (to a Collector Hopper) drop a new one
+        if (e instanceof Item pile && pile.isValid() && Tiers.dropTier(pile.getItemStack()) == t.id()
+                && pile.getWorld().equals(at.getWorld()) && pile.getLocation().distanceSquared(at) < 1) {
             ItemStack s = pile.getItemStack();
             if (s.getAmount() >= Math.min(maxPile, s.getMaxStackSize())) return;   // pile full: stop until picked up
             s.setAmount(s.getAmount() + 1);
             pile.setItemStack(s);
             return;
         }
-        Location at = g.dropLocation();
-        if (at == null) return;
         Item item = at.getWorld().dropItem(at, plugin.tiers().drop(t), it -> it.setVelocity(new org.bukkit.util.Vector()));
         item.setCanMobPickup(false);
         piles.put(g.key(), item.getUniqueId());
     }
 
-    /** Sells every gen drop in the inventory. Returns the money paid (0 if there was nothing). */
+    /**
+     * Sells the backpack, every Collector Hopper of the player and every gen drop and mine / farm item in the inventory.
+     * Returns the money paid (0 if there was nothing).
+     */
     public double sell(Player p) {
-        double total = 0;
-        int count = 0;
+        double[] pack = plugin.tools().takeBackpack(p), col = plugin.collector().takeAll(p.getUniqueId());
+        double total = pack[1] + col[1];
+        long count = (long) pack[0] + (long) col[0];
         ItemStack[] inv = p.getInventory().getStorageContents();
         for (int i = 0; i < inv.length; i++) {
+            double each;
             int tier = Tiers.dropTier(inv[i]);
-            if (tier < 0) continue;
-            Tier t = plugin.tiers().get(tier);
-            if (t == null) continue;
-            total += t.value() * inv[i].getAmount();
+            if (tier >= 0) {
+                Tier t = plugin.tiers().get(tier);
+                if (t == null) continue;
+                each = t.value();
+            } else {
+                each = plugin.zones().value(inv[i]);
+                if (each < 0) continue;
+            }
+            total += each * inv[i].getAmount();
             count += inv[i].getAmount();
             inv[i] = null;
         }
@@ -198,12 +210,12 @@ public final class Gens implements Listener {
         return total;
     }
 
-    /** 1 + the best config.yml sell-multipliers bonus the player has a permission for. */
+    /** 1 + the best config.yml sell-multipliers bonus the player has a permission for + the prestige bonus. */
     public double sellMultiplier(Player p) {
         ConfigurationSection s = plugin.getConfig().getConfigurationSection("sell-multipliers");
         double best = 0;
         if (s != null) for (String k : s.getKeys(false)) if (p.hasPermission("genrush.sell." + k)) best = Math.max(best, s.getDouble(k));
-        return 1 + best;
+        return 1 + best + plugin.profiles().sellBonus(p.getUniqueId());
     }
 
     // ------------------------------------------------------------------ upgrades

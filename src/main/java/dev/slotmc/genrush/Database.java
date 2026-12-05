@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
- * SQLite storage (plugins/GenRush/gens.db): every placed gen and the slots each player bought.
+ * SQLite storage (plugins/GenRush/gens.db): every placed gen, the slots each player bought and each player's
+ * Collector Hopper, each player's profile (prestige, in the column still named "rebirths"; chosen mine ore and farm crop) and tool (level, tokens, enchants, backpack, as JSON).
  * Everything is loaded on start; writes run in order on the single GenRush-DB thread.
  */
 public final class Database {
@@ -37,6 +38,10 @@ public final class Database {
                 st.execute("PRAGMA journal_mode=WAL");
                 st.execute("CREATE TABLE IF NOT EXISTS gens (world TEXT, x INT, y INT, z INT, owner TEXT, tier INT, PRIMARY KEY (world, x, y, z))");
                 st.execute("CREATE TABLE IF NOT EXISTS players (uuid TEXT PRIMARY KEY, slots INT)");
+                st.execute("CREATE TABLE IF NOT EXISTS profiles (uuid TEXT PRIMARY KEY, rebirths INT, choices TEXT)");
+                st.execute("CREATE TABLE IF NOT EXISTS tools (uuid TEXT PRIMARY KEY, data TEXT)");
+                st.execute("CREATE TABLE IF NOT EXISTS credits (uuid TEXT PRIMARY KEY, amount INTEGER, purchases TEXT)");
+                st.execute("CREATE TABLE IF NOT EXISTS collectors (world TEXT, x INT, y INT, z INT, owner TEXT, upgrades INT, contents TEXT, PRIMARY KEY (world, x, y, z))");
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Could not open gens.db", e);
@@ -79,6 +84,78 @@ public final class Database {
 
     public void saveSlots(UUID id, int slots) {
         run("INSERT OR REPLACE INTO players VALUES (?, ?)", ps -> { ps.setString(1, id.toString()); ps.setInt(2, slots); });
+    }
+
+    /** uuid → {rebirths, choices} where choices is "mine=diamond;farm=wheat". */
+    public Map<UUID, Object[]> loadProfiles() {
+        Map<UUID, Object[]> out = new HashMap<>();
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, rebirths, choices FROM profiles")) {
+            while (rs.next()) out.put(UUID.fromString(rs.getString(1)), new Object[]{rs.getInt(2), rs.getString(3)});
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load profiles", e);
+        }
+        return out;
+    }
+
+    public void saveProfile(UUID id, int rebirths, String choices) {
+        run("INSERT OR REPLACE INTO profiles VALUES (?, ?, ?)", ps -> {
+            ps.setString(1, id.toString()); ps.setInt(2, rebirths); ps.setString(3, choices);
+        });
+    }
+
+    /** uuid → the tool data as JSON (level, XP, tokens, enchants, backpack). */
+    public Map<UUID, String> loadTools() {
+        Map<UUID, String> out = new HashMap<>();
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, data FROM tools")) {
+            while (rs.next()) out.put(UUID.fromString(rs.getString(1)), rs.getString(2));
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load tools", e);
+        }
+        return out;
+    }
+
+    public void saveTool(UUID id, String json) {
+        run("INSERT OR REPLACE INTO tools VALUES (?, ?)", ps -> { ps.setString(1, id.toString()); ps.setString(2, json); });
+    }
+
+    /** uuid → {Long credits, String purchases JSON} (store/Credits). */
+    public Map<UUID, Object[]> loadCredits() {
+        Map<UUID, Object[]> out = new HashMap<>();
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, amount, purchases FROM credits")) {
+            while (rs.next()) out.put(UUID.fromString(rs.getString(1)), new Object[]{rs.getLong(2), rs.getString(3)});
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load credits", e);
+        }
+        return out;
+    }
+
+    public void saveCredits(UUID id, long amount, String purchases) {
+        run("INSERT OR REPLACE INTO credits VALUES (?, ?, ?)", ps -> { ps.setString(1, id.toString()); ps.setLong(2, amount); ps.setString(3, purchases); });
+    }
+
+    /** Placed Collector Hoppers: {world, x, y, z, owner, upgrades, contents JSON}. */
+    public List<Object[]> loadCollectors() {
+        List<Object[]> out = new ArrayList<>();
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT world, x, y, z, owner, upgrades, contents FROM collectors")) {
+            while (rs.next()) out.add(new Object[]{rs.getString(1), rs.getInt(2), rs.getInt(3), rs.getInt(4),
+                    UUID.fromString(rs.getString(5)), rs.getInt(6), rs.getString(7)});
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not load collectors", e);
+        }
+        return out;
+    }
+
+    public void saveCollector(String w, int x, int y, int z, UUID owner, int upgrades, String contents) {
+        String o = owner.toString();
+        run("INSERT OR REPLACE INTO collectors VALUES (?, ?, ?, ?, ?, ?, ?)", ps -> {
+            ps.setString(1, w); ps.setInt(2, x); ps.setInt(3, y); ps.setInt(4, z); ps.setString(5, o); ps.setInt(6, upgrades); ps.setString(7, contents);
+        });
+    }
+
+    public void deleteCollector(String w, int x, int y, int z) {
+        run("DELETE FROM collectors WHERE world = ? AND x = ? AND y = ? AND z = ?", ps -> {
+            ps.setString(1, w); ps.setInt(2, x); ps.setInt(3, y); ps.setInt(4, z);
+        });
     }
 
     private interface Binder { void bind(PreparedStatement ps) throws SQLException; }

@@ -1,0 +1,674 @@
+# The GenRush tool: one item that is a pickaxe in the mine and a hoe in the farm (it switches by itself when you hit
+# a block, or with the button in its menu). Each mode has its own enchants, bought with Tokens.
+# Every block gives tool XP and Tokens. Tool levels unlock enchants. (Your own Level, for /prestige, is config.yml level.)
+# (config.yml prestige.level-formula). Broken blocks go into the backpack; /sell (/sellall, /sell all) sells it.
+# /autosell (permission genrush.autosell) sells straight away instead.
+# Formulas use {level} (the enchant's current level, or the tool level for xp-formula).
+
+slot: 0                    # hotbar slot the tool is given in
+give-on-join: true
+
+levels:
+  max: 500
+  xp-formula: "100 * 1.08^({level} - 1)"   # XP to go from {level} to the next
+
+per-block:
+  xp: 1
+  tokens: 1
+  area-weight: 0.25        # blocks broken by area enchants (Jackhammer...) give this much XP / Tokens each
+
+backpack:
+  base: 5000               # items it holds
+  per-upgrade: 2500
+  max-upgrades: 50
+  upgrade-cost-formula: "1000 * 1.35^{upgrades}"   # in Tokens
+
+xp-bar: { length: 20, done: "&a", todo: "&8", char: "|" }
+words: { on: "&aOn", off: "&cOff" }
+
+modes:
+  pickaxe: { name: "Pickaxe", material: DIAMOND_PICKAXE }
+  hoe: { name: "Hoe", material: DIAMOND_HOE }
+
+item:
+  name: "&#4FC3F7&l{player}'s {mode}"
+  glow: true
+  lore-update-seconds: 10
+  lore:
+    - "&7Tool level &f{level} &8({xp_percent}%)"
+    - "{xp_bar}"
+    - ""
+    - "&#4FC3F7Enchants"
+    - "{enchants}"
+    - ""
+    - "&7Tokens: &e{tokens}"
+    - "&7Backpack: &f{stored}&7/&f{capacity}"
+    - ""
+    - "&eRight-click &7for enchants"
+  enchant-line: "  &8▪ {enchant} &f{level}"
+  no-enchants: "  &8None yet"
+
+# Enchants. type: effect, fortune, token_finder, merchant, wisdom (tool XP), experience (player Level XP), area,
+#  regrowth, token_boost, key_finder, cashout (see Enchant.java).
+#  chance-formula = % per block, amount-formula = what it gives, cost-formula = Tokens for the next level.
+#  unlock-level = tool level needed to buy it. start-level = level every new tool has.
+#  key_finder: key = a key from keys: below. Found keys are kept on the player (/keys) until crates exist; put the
+#  crate plugin's give command in commands: ("give {player} {key} {amount}", console) and they get real keys instead.
+enchants:
+  pickaxe:
+    speed:
+      name: "&fSpeed"
+      icon: "SUGAR"
+      description: ["&7Speed while holding the tool."]
+      type: "effect"
+      effect: "speed"
+      amplifier-formula: "{level} - 1"
+      max-level: 3
+      unlock-level: 1
+      start-level: 1
+      cost-formula: "300 * 4^{level}"
+    night_vision:
+      name: "&9Night Vision"
+      icon: "ENDER_EYE"
+      description: ["&7See clearly everywhere."]
+      type: "effect"
+      effect: "night_vision"
+      max-level: 1
+      unlock-level: 2
+      cost-formula: "500"
+    jump:
+      name: "&aJump Boost"
+      icon: "RABBIT_FOOT"
+      description: ["&7Jump higher while holding the tool."]
+      type: "effect"
+      effect: "jump_boost"
+      amplifier-formula: "{level} - 1"
+      max-level: 2
+      unlock-level: 4
+      cost-formula: "400 * 4^{level}"
+    fortune:
+      name: "&aFortune"
+      icon: "DIAMOND"
+      description: ["&7More items from every block.", "&7+5% items per level."]
+      type: "fortune"
+      amount-formula: "{level} * 0.05"
+      max-level: 200
+      unlock-level: 1
+      cost-formula: "40 * 1.045^{level}"
+    token_finder:
+      name: "&eToken Finder"
+      icon: "SUNFLOWER"
+      description: ["&7Chance to find extra Tokens."]
+      type: "token_finder"
+      chance-formula: "min(25, 2 + {level} * 0.1)"
+      amount-formula: "5 + {level} * 0.5"
+      max-level: 250
+      unlock-level: 5
+      cost-formula: "75 * 1.04^{level}"
+    key_finder:
+      name: "&fKey Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find a &fCommon Key&7."]
+      type: "key_finder"
+      key: "common"
+      chance-formula: "min(0.5, 0.02 + {level} * 0.003)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 6
+      cost-formula: "100 * 1.045^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    token_greed:
+      name: "&#FFD43BToken Greed"
+      icon: "GOLD_NUGGET"
+      description: ["&7Every block gives more Tokens.", "&7+1% Tokens per level."]
+      type: "token_boost"
+      amount-formula: "{level}"
+      max-level: 100
+      unlock-level: 7
+      cost-formula: "120 * 1.05^{level}"
+    wisdom:
+      name: "&dWisdom"
+      icon: "EXPERIENCE_BOTTLE"
+      description: ["&7Chance for extra tool XP."]
+      type: "wisdom"
+      chance-formula: "min(20, 2 + {level} * 0.1)"
+      amount-formula: "5 + {level} * 0.5"
+      max-level: 150
+      unlock-level: 8
+      cost-formula: "120 * 1.045^{level}"
+    scholar:
+      name: "&#7FE3FFScholar"
+      icon: "BOOK"
+      description: ["&7Chance for extra XP", "&7towards your Level."]
+      type: "experience"
+      chance-formula: "min(15, 2 + {level} * 0.1)"
+      amount-formula: "3 + {level} * 0.3"
+      max-level: 120
+      unlock-level: 9
+      cost-formula: "130 * 1.045^{level}"
+    merchant:
+      name: "&6Merchant"
+      icon: "GOLD_INGOT"
+      description: ["&7Chance to be paid for", "&7many blocks at once."]
+      type: "merchant"
+      chance-formula: "min(10, 0.5 + {level} * 0.05)"
+      amount-formula: "10 + {level}"
+      max-level: 150
+      unlock-level: 10
+      cost-formula: "150 * 1.05^{level}"
+      message: "&6&lMERCHANT! &7+&a${amount}"
+    jackhammer:
+      name: "&#FF7043Jackhammer"
+      icon: "ANVIL"
+      description: ["&7Chance to break a whole", "&7layer around the block."]
+      type: "area"
+      shape: "layer"
+      chance-formula: "min(3, 0.2 + {level} * 0.02)"
+      radius-formula: "min(12, 4 + {level} / 15)"
+      max-level: 120
+      unlock-level: 15
+      cost-formula: "400 * 1.05^{level}"
+    rare_key_finder:
+      name: "&9Rare Key Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find a &9Rare Key&7."]
+      type: "key_finder"
+      key: "rare"
+      chance-formula: "min(0.25, 0.01 + {level} * 0.0015)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 18
+      cost-formula: "250 * 1.045^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    explosive:
+      name: "&cExplosive"
+      icon: "TNT"
+      description: ["&7Chance to blow up the", "&7blocks around you."]
+      type: "area"
+      shape: "sphere"
+      chance-formula: "min(8, 0.5 + {level} * 0.05)"
+      radius-formula: "min(5, 2 + {level} / 40)"
+      max-level: 120
+      unlock-level: 20
+      cost-formula: "300 * 1.05^{level}"
+    cashout:
+      name: "&#69D969Cashout"
+      icon: "EMERALD"
+      description: ["&7Chance to sell your whole", "&7backpack on the spot."]
+      type: "cashout"
+      chance-formula: "min(1, 0.05 + {level} * 0.006)"
+      max-level: 150
+      unlock-level: 22
+      cost-formula: "200 * 1.05^{level}"
+      message: "&6&lCASHOUT! &7Your backpack sold for &a${amount}"
+    lucky:
+      name: "&#FFD43BLucky"
+      icon: "GOLD_BLOCK"
+      description: ["&7Small chance for a", "&7big pile of Tokens."]
+      type: "token_finder"
+      chance-formula: "min(1, 0.05 + {level} * 0.006)"
+      amount-formula: "500 + {level} * 50"
+      max-level: 150
+      unlock-level: 25
+      cost-formula: "300 * 1.05^{level}"
+      message: "&e&lLUCKY! &7+&e{amount} Tokens"
+    laser:
+      name: "&#E040FBLaser"
+      icon: "END_ROD"
+      description: ["&7Chance to break a line", "&7of blocks ahead of you."]
+      type: "area"
+      shape: "line"
+      chance-formula: "min(6, 0.5 + {level} * 0.04)"
+      radius-formula: "min(24, 8 + {level} / 8)"
+      max-level: 120
+      unlock-level: 30
+      cost-formula: "350 * 1.05^{level}"
+    epic_key_finder:
+      name: "&5Epic Key Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find an &5Epic Key&7."]
+      type: "key_finder"
+      key: "epic"
+      chance-formula: "min(0.1, 0.005 + {level} * 0.0006)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 32
+      cost-formula: "600 * 1.05^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    abundance:
+      name: "&#29D98BAbundance"
+      icon: "EMERALD_BLOCK"
+      description: ["&7Even more ore.", "&7+10% items per level."]
+      type: "fortune"
+      amount-formula: "{level} * 0.1"
+      max-level: 100
+      unlock-level: 35
+      cost-formula: "800 * 1.05^{level}"
+    earthquake:
+      name: "&#A1887FEarthquake"
+      icon: "COBBLESTONE"
+      description: ["&7Chance to shake loose a", "&7huge layer of ore."]
+      type: "area"
+      shape: "layer"
+      chance-formula: "min(1, 0.05 + {level} * 0.008)"
+      radius-formula: "min(20, 10 + {level} / 10)"
+      max-level: 120
+      unlock-level: 40
+      cost-formula: "1200 * 1.05^{level}"
+      message: "&#A1887F&lEARTHQUAKE! &7Broke &f{amount}&7 blocks"
+    jackpot:
+      name: "&6Jackpot"
+      icon: "GOLD_BLOCK"
+      description: ["&7Rare chance to be paid for", "&7hundreds of blocks at once."]
+      type: "merchant"
+      chance-formula: "min(0.5, 0.02 + {level} * 0.004)"
+      amount-formula: "250 + {level} * 25"
+      max-level: 120
+      unlock-level: 42
+      cost-formula: "1500 * 1.05^{level}"
+      message: "&6&lJACKPOT! &7+&a${amount}"
+    legendary_key_finder:
+      name: "&6Legendary Key Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find a", "&6Legendary Key&7."]
+      type: "key_finder"
+      key: "legendary"
+      chance-formula: "min(0.03, 0.001 + {level} * 0.0002)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 45
+      cost-formula: "2000 * 1.05^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    nuke:
+      name: "&4Nuke"
+      icon: "TNT_MINECART"
+      description: ["&7Rare chance to wipe out", "&7everything around you."]
+      type: "area"
+      shape: "sphere"
+      chance-formula: "min(0.5, 0.02 + {level} * 0.004)"
+      radius-formula: "min(10, 6 + {level} / 25)"
+      max-level: 100
+      unlock-level: 50
+      cost-formula: "3000 * 1.05^{level}"
+      message: "&4&lNUKE! &7Blew up &f{amount}&7 blocks"
+  hoe:
+    speed:
+      name: "&fSpeed"
+      icon: "SUGAR"
+      description: ["&7Speed while holding the tool."]
+      type: "effect"
+      effect: "speed"
+      amplifier-formula: "{level} - 1"
+      max-level: 3
+      unlock-level: 1
+      start-level: 1
+      cost-formula: "300 * 4^{level}"
+    night_vision:
+      name: "&9Night Vision"
+      icon: "ENDER_EYE"
+      description: ["&7See clearly everywhere."]
+      type: "effect"
+      effect: "night_vision"
+      max-level: 1
+      unlock-level: 2
+      cost-formula: "500"
+    jump:
+      name: "&aJump Boost"
+      icon: "RABBIT_FOOT"
+      description: ["&7Jump higher while holding the tool."]
+      type: "effect"
+      effect: "jump_boost"
+      amplifier-formula: "{level} - 1"
+      max-level: 2
+      unlock-level: 4
+      cost-formula: "400 * 4^{level}"
+    harvester:
+      name: "&aHarvester"
+      icon: "WHEAT"
+      description: ["&7More crops from every harvest.", "&7+5% items per level."]
+      type: "fortune"
+      amount-formula: "{level} * 0.05"
+      max-level: 200
+      unlock-level: 1
+      cost-formula: "40 * 1.045^{level}"
+    token_finder:
+      name: "&eToken Finder"
+      icon: "SUNFLOWER"
+      description: ["&7Chance to find extra Tokens."]
+      type: "token_finder"
+      chance-formula: "min(25, 2 + {level} * 0.1)"
+      amount-formula: "5 + {level} * 0.5"
+      max-level: 250
+      unlock-level: 5
+      cost-formula: "75 * 1.04^{level}"
+    key_finder:
+      name: "&fKey Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find a &fCommon Key&7."]
+      type: "key_finder"
+      key: "common"
+      chance-formula: "min(0.5, 0.02 + {level} * 0.003)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 6
+      cost-formula: "100 * 1.045^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    token_greed:
+      name: "&#FFD43BToken Greed"
+      icon: "GOLD_NUGGET"
+      description: ["&7Every block gives more Tokens.", "&7+1% Tokens per level."]
+      type: "token_boost"
+      amount-formula: "{level}"
+      max-level: 100
+      unlock-level: 7
+      cost-formula: "120 * 1.05^{level}"
+    wisdom:
+      name: "&dWisdom"
+      icon: "EXPERIENCE_BOTTLE"
+      description: ["&7Chance for extra tool XP."]
+      type: "wisdom"
+      chance-formula: "min(20, 2 + {level} * 0.1)"
+      amount-formula: "5 + {level} * 0.5"
+      max-level: 150
+      unlock-level: 8
+      cost-formula: "120 * 1.045^{level}"
+    scholar:
+      name: "&#7FE3FFScholar"
+      icon: "BOOK"
+      description: ["&7Chance for extra XP", "&7towards your Level."]
+      type: "experience"
+      chance-formula: "min(15, 2 + {level} * 0.1)"
+      amount-formula: "3 + {level} * 0.3"
+      max-level: 120
+      unlock-level: 9
+      cost-formula: "130 * 1.045^{level}"
+    merchant:
+      name: "&6Merchant"
+      icon: "EMERALD"
+      description: ["&7Chance to be paid for", "&7many crops at once."]
+      type: "merchant"
+      chance-formula: "min(10, 0.5 + {level} * 0.05)"
+      amount-formula: "10 + {level}"
+      max-level: 150
+      unlock-level: 10
+      cost-formula: "150 * 1.05^{level}"
+      message: "&6&lMERCHANT! &7+&a${amount}"
+    regrowth:
+      name: "&2Regrowth"
+      icon: "BONE_MEAL"
+      description: ["&7Your crops grow back faster.", "&7-0.45% grow time per level."]
+      type: "regrowth"
+      amount-formula: "min(90, {level} * 0.45)"
+      max-level: 200
+      unlock-level: 12
+      cost-formula: "100 * 1.04^{level}"
+    tractor:
+      name: "&#FFB74DTractor"
+      icon: "HAY_BLOCK"
+      description: ["&7Chance to harvest a whole", "&7square of crops."]
+      type: "area"
+      shape: "square"
+      chance-formula: "min(8, 0.5 + {level} * 0.05)"
+      radius-formula: "min(6, 2 + {level} / 25)"
+      max-level: 120
+      unlock-level: 15
+      cost-formula: "300 * 1.05^{level}"
+    rare_key_finder:
+      name: "&9Rare Key Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find a &9Rare Key&7."]
+      type: "key_finder"
+      key: "rare"
+      chance-formula: "min(0.25, 0.01 + {level} * 0.0015)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 18
+      cost-formula: "250 * 1.045^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    scythe:
+      name: "&#B0BEC5Scythe"
+      icon: "IRON_HOE"
+      description: ["&7Chance to cut a long row", "&7of crops ahead of you."]
+      type: "area"
+      shape: "line"
+      chance-formula: "min(6, 0.5 + {level} * 0.04)"
+      radius-formula: "min(24, 8 + {level} / 8)"
+      max-level: 120
+      unlock-level: 20
+      cost-formula: "350 * 1.05^{level}"
+    market_day:
+      name: "&#69D969Market Day"
+      icon: "EMERALD"
+      description: ["&7Chance to sell your whole", "&7backpack on the spot."]
+      type: "cashout"
+      chance-formula: "min(1, 0.05 + {level} * 0.006)"
+      max-level: 150
+      unlock-level: 22
+      cost-formula: "200 * 1.05^{level}"
+      message: "&6&lCASHOUT! &7Your backpack sold for &a${amount}"
+    golden_harvest:
+      name: "&#FFD43BGolden Harvest"
+      icon: "GOLDEN_CARROT"
+      description: ["&7Small chance for a", "&7big pile of Tokens."]
+      type: "token_finder"
+      chance-formula: "min(1, 0.05 + {level} * 0.006)"
+      amount-formula: "500 + {level} * 50"
+      max-level: 150
+      unlock-level: 25
+      cost-formula: "300 * 1.05^{level}"
+      message: "&e&lLUCKY! &7+&e{amount} Tokens"
+    epic_key_finder:
+      name: "&5Epic Key Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find an &5Epic Key&7."]
+      type: "key_finder"
+      key: "epic"
+      chance-formula: "min(0.1, 0.005 + {level} * 0.0006)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 32
+      cost-formula: "600 * 1.05^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    bountiful:
+      name: "&#29D98BBountiful"
+      icon: "HAY_BLOCK"
+      description: ["&7Even more crops.", "&7+10% items per level."]
+      type: "fortune"
+      amount-formula: "{level} * 0.1"
+      max-level: 100
+      unlock-level: 35
+      cost-formula: "800 * 1.05^{level}"
+    harvest_moon:
+      name: "&#9FA8DAHarvest Moon"
+      icon: "CLOCK"
+      description: ["&7Chance to harvest a", "&7huge square of crops."]
+      type: "area"
+      shape: "square"
+      chance-formula: "min(1, 0.05 + {level} * 0.008)"
+      radius-formula: "min(14, 8 + {level} / 15)"
+      max-level: 120
+      unlock-level: 40
+      cost-formula: "1200 * 1.05^{level}"
+      message: "&#9FA8DA&lHARVEST MOON! &7Harvested &f{amount}&7 crops"
+    bumper_crop:
+      name: "&6Bumper Crop"
+      icon: "PUMPKIN"
+      description: ["&7Rare chance to be paid for", "&7hundreds of blocks at once."]
+      type: "merchant"
+      chance-formula: "min(0.5, 0.02 + {level} * 0.004)"
+      amount-formula: "250 + {level} * 25"
+      max-level: 120
+      unlock-level: 42
+      cost-formula: "1500 * 1.05^{level}"
+      message: "&6&lJACKPOT! &7+&a${amount}"
+    legendary_key_finder:
+      name: "&6Legendary Key Finder"
+      icon: "TRIPWIRE_HOOK"
+      description: ["&7Chance to find a", "&6Legendary Key&7."]
+      type: "key_finder"
+      key: "legendary"
+      chance-formula: "min(0.03, 0.001 + {level} * 0.0002)"
+      amount-formula: "1"
+      max-level: 150
+      unlock-level: 45
+      cost-formula: "2000 * 1.05^{level}"
+      message: "&a&lKEY FOUND! &7+&f{amount} {key_name}"
+      commands: []
+    combine:
+      name: "&#FF7043Combine"
+      icon: "MINECART"
+      description: ["&7Rare chance to clear", "&7every crop around you."]
+      type: "area"
+      shape: "sphere"
+      chance-formula: "min(0.5, 0.02 + {level} * 0.004)"
+      radius-formula: "min(10, 6 + {level} / 25)"
+      max-level: 100
+      unlock-level: 50
+      cost-formula: "3000 * 1.05^{level}"
+      message: "&#FF7043&lCOMBINE! &7Harvested &f{amount}&7 crops"
+
+# Key types for Key Finder enchants.
+keys:
+  common: { name: "&fCommon Key" }
+  rare: { name: "&9Rare Key" }
+  epic: { name: "&5Epic Key" }
+  legendary: { name: "&6Legendary Key" }
+
+# Right-click the tool. enchant-slots get the current mode's enchants in the order above.
+menu:
+  title: "&#4FC3F7&l{mode} Enchants"
+  rows: 6
+  filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+  enchant-slots: ["10-16", "19-25", "28-34", "37-43"]
+  items:
+    info:
+      slot: 4
+      material: NETHER_STAR
+      name: "&#4FC3F7&l{player}'s {mode}"
+      lore:
+        - "&7Level &f{level}&7/&f{max_level}"
+        - "{xp_bar} &8{xp}/{xp_needed}"
+        - ""
+        - "&7Tokens: &e{tokens}"
+        - "&7Balance: &a${balance}"
+    switch:
+      slot: 2
+      material: DIAMOND_HOE
+      name: "&#4FC3F7&lSwitch to {other_mode}"
+      lore:
+        - "&7Each mode has its own enchants."
+        - "&7It also switches by itself:"
+        - "&7pickaxe in the mine, hoe in the farm."
+        - ""
+        - "&eClick &7to switch"
+      commands: ["[player] genrush:pickaxe switch"]
+    backpack:
+      slot: 6
+      material: CHEST
+      name: "&#4FC3F7&lBackpack"
+      lore:
+        - "&7Holds &f{stored}&7/&f{capacity}&7 items."
+        - "&7Worth: &a${worth}"
+        - ""
+        - "&eClick &7to open"
+      commands: ["[player] genrush:backpack"]
+    help:
+      slot: 49
+      material: BOOK
+      name: "&#4FC3F7&lEnchants"
+      lore:
+        - "&eLeft-click &7buy 1 level"
+        - "&eRight-click &7buy 10 levels"
+        - "&eShift-click &7buy as many as you can"
+
+enchant-icon:
+  name: "{enchant} &f{level}&8/{max}"
+  locked-material: GRAY_DYE
+  lore:
+    - "{description}"
+    - ""
+    - "{status}"
+  status:
+    unlocked:
+      - "&7Next level: &e{cost} Tokens"
+      - "&7You have: &e{tokens}"
+    locked:
+      - "&cUnlocks at tool level &f{unlock}"
+      - "&7Your tool is level &f{tool_level}"
+    maxed:
+      - "&aMaxed!"
+
+backpack-menu:
+  title: "&#4FC3F7&lBackpack"
+  rows: 4
+  filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+  content-slots: ["10-16", "19-25"]
+  content-item:
+    name: "{name}"
+    lore:
+      - "&7Amount: &f{amount}"
+      - "&7Worth: &a${worth}"
+  items:
+    info:
+      slot: 4
+      material: CHEST
+      name: "&#4FC3F7&lBackpack"
+      lore:
+        - "&7Holds &f{stored}&7/&f{capacity}&7 items."
+        - "&7Worth: &a${worth}"
+        - "&7Sell it with &f/sell"
+    sell:
+      slot: 31
+      material: GOLD_INGOT
+      name: "&a&lSell All"
+      lore:
+        - "&7Sells everything for &a${worth}&7."
+        - ""
+        - "&eClick &7to sell"
+      commands: ["[player] genrush:sell", "[player] genrush:backpack"]
+    upgrade:
+      slot: 29
+      material: ANVIL
+      name: "&#4FC3F7&lUpgrade Backpack"
+      lore:
+        - "&7+{upgrade_amount} space &8({upgrades}/{max_upgrades})"
+        - ""
+        - "&7Cost: &e{upgrade_cost} Tokens"
+        - "&eClick &7to upgrade"
+      commands: ["[player] genrush:backpack upgrade", "[player] genrush:backpack"]
+    autosell:
+      slot: 33
+      material: HOPPER
+      name: "&#4FC3F7&lAutosell: {autosell}"
+      lore:
+        - "&7Sells what you break straight away."
+        - "&7Needs a rank."
+        - ""
+        - "&eClick &7to toggle"
+      commands: ["[player] genrush:autosell", "[player] genrush:backpack"]
+
+messages:
+  need-tool: "&cHold your tool to break this."
+  backpack-full: "&cYour backpack is full! &f/sell"
+  broke: "{name} &7+{amount} &8| &7Backpack &f{stored}&7/&f{capacity} &8| &e{tokens} Tokens"
+  level-up: "&#4FC3F7&lLEVEL UP! &7Your tool is now level &f{level}&7."
+  enchant-bought: "Bought &f{amount}&7 level(s) of {enchant}&7 (now &f{level}&7) for &e{cost} Tokens&7."
+  enchant-locked: "&c{enchant}&c unlocks at tool level &f{level}&c."
+  enchant-max: "&c{enchant}&c is already maxed."
+  not-enough-tokens: "&cYou need &e{cost} Tokens&c for that."
+  backpack-upgraded: "Backpack upgraded to &f{capacity}&7 space for &e{cost} Tokens&7."
+  backpack-max: "&cYour backpack is already fully upgraded."
+  autosell-on: "Autosell &aon&7."
+  autosell-off: "Autosell &coff&7."
+  autosell-no-permission: "&cAutosell needs a rank."
+  tokens: "You have &e{tokens} Tokens&7."
+  keys-header: "&f{player}&7's keys:"
+  keys-line: "  {key_name}&7: &f{amount}"
+  tokens-other: "&f{player}&7 has &e{tokens} Tokens&7."

@@ -1,4 +1,62 @@
-# GenRush. Generator tiers (blocks, drops, prices) are in gens.yml. /gensadmin reload applies both files.
+# GenRush. Generator tiers (blocks, drops, prices) are in gens.yml, the mine and farm in zones.yml.
+# /gensadmin reload applies all three.
+
+# Collector Hoppers: a placeable hopper item (/collector buy, or the /gens menu). Gen drops that flow into one
+# (water streams, falling onto it) are stored inside it. Each hopper holds base + upgrades x per-upgrade drops;
+# upgrades cost money and stay on the hopper when it's picked up. Right-click: its menu. Breaking it (owner) sells
+# what's inside and gives the hopper back. /sell empties all of a player's hoppers. Only gen drops are collected.
+collector:
+  cost: 25000              # money for one hopper
+  max-per-player: 5
+  base: 2000
+  per-upgrade: 1000
+  max-upgrades: 50
+  upgrade-cost-formula: "5000 * 1.5^{upgrades}"   # money, {upgrades} = upgrades this hopper has
+  item:
+    name: "&#FFB347&lCollector Hopper"
+    lore:
+      - "&7Place it where your gen drops"
+      - "&7flow in. It stores them for you."
+      - ""
+      - "&7Space: &f{capacity} &8({upgrades} upgrades)"
+      - "&7Right-click it to open, &f/sell&7 sells it."
+  menu:
+    title: "&#FFB347&lCollector Hopper"
+    rows: 5
+    filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+    content-slots: ["10-16", "19-25", "28-34"]
+    content-item:
+      lore:
+        - "&7Amount: &f{amount}"
+        - "&7Worth: &a${worth}"
+    items:
+      info:
+        slot: 4
+        material: HOPPER
+        name: "&#FFB347&lCollector Hopper"
+        lore:
+          - "&7Holds &f{stored}&7/&f{capacity}&7 drops."
+          - "&7Worth: &a${worth}"
+          - "&7Break it to pick it up (it sells"
+          - "&7what's inside, upgrades are kept)."
+    upgrade:
+      slot: 38
+      material: ANVIL
+      name: "&#FFB347&lUpgrade"
+      lore:
+        - "&7+{upgrade_amount} space &8({upgrades}/{max_upgrades})"
+        - ""
+        - "&7Cost: &a${upgrade_cost}"
+        - "&eClick &7to upgrade"
+    sell:
+      slot: 42
+      material: GOLD_INGOT
+      name: "&a&lSell"
+      lore:
+        - "&7Sells this hopper's drops"
+        - "&7for &a${worth}&7."
+        - ""
+        - "&eClick &7to sell"
 
 # How often every gen drops one item, in ticks (20 = 1 second). Gens only drop while their owner is online.
 drop-interval-ticks: 60
@@ -8,6 +66,91 @@ max-pile: 64
 worlds: []
 # Don't send "Gave ..." confirmations of admin commands to the console (crates and votes run them a lot).
 quiet-console: true
+
+# Spawn: /spawn, where players join and respawn. /gensadmin setspawn sets it where you stand.
+spawn:
+  location: "world,0.5,101,12.5,180,0"
+  on-join: true
+  void-y: 0                # below this Y players are sent back to spawn
+  no-hunger: true
+
+# /gensadmin paste: blocks placed per tick (big builds take a few seconds)
+paste-blocks-per-tick: 60000
+
+# /prestige: costs money and needs a Level (see level: below), nothing is reset. Every prestige adds a sell bonus and unlocks the next ore (/mine)
+# and crop (/farm) (their prestige: in zones.yml).
+prestige:
+  max: 100
+  cost-formula: "50000 * 3^{prestige}"   # {prestige} = prestige you have now
+  level-formula: "10 + 5 * {prestige}"   # Level needed: 10 for prestige 1, 15 for 2, 20 for 3...
+  sell-bonus: 0.05                       # +5% sell price per prestige (adds to the rank bonus)
+  auto-check-seconds: 2                  # /autoprestige: how often it checks (permission genrush.autoprestige)
+  words: { on: "&aOn", off: "&cOff" }
+  menu:
+    title: "&#C77DFF&lPrestige"
+    rows: 3
+    filler: { material: BLACK_STAINED_GLASS_PANE, name: " " }
+    items:
+      info:
+        slot: 11
+        material: NETHER_STAR
+        name: "&#C77DFF&lPrestige {prestige}"
+        lore:
+          - "&7Sell bonus from prestige: &a+{bonus}%"
+          - "&7Balance: &a${balance}"
+      auto:
+        slot: 13
+        material: REPEATER
+        name: "&#C77DFF&lAuto Prestige: {auto}"
+        lore:
+          - "&7Prestige by itself as soon as"
+          - "&7you have the Level and money."
+          - "&7Also: &f/autoprestige"
+          - ""
+          - "&eClick &7to toggle"
+        commands: ["[player] genrush:autoprestige", "[player] genrush:prestige"]
+      confirm:
+        slot: 15
+        material: END_CRYSTAL
+        name: "&#C77DFF&lPrestige to {next}"
+        lore:
+          - "&7Nothing is reset."
+          - ""
+          - "&7Sell bonus: &a+{next_bonus}%"
+          - "&7Unlocks: {unlocks}"
+          - ""
+          - "&7Cost: &a${cost}"
+          - "&7Level needed: &f{level_needed} &8(yours: {level})"
+          - "&eClick &7to prestige"
+        commands: ["[player] genrush:prestige confirm"]
+
+# The player's Level: every block mined or farmed gives XP. Shown in chat and needed to /prestige.
+# Separate from the tool level (tool.yml levels), which unlocks enchants.
+level:
+  max: 1000
+  xp-formula: "60 * 1.07^({level} - 1)"   # XP to go from {level} to the next
+  xp-per-block: 1
+  area-weight: 0.25                       # blocks broken by area enchants (Jackhammer...) count this much
+
+# Chat: [P{prestige}] [{level} = the player's Level] {badge}{name} and the message. {badge} = the rank badge image (ItemsAdder pack, tools/badges),
+# picked by the player's LuckPerms primary group below; {name} = the name in the rank colour.
+# PlaceholderAPI placeholders work too. enabled: false leaves chat to another plugin.
+chat:
+  enabled: true
+  format: "&8[&#C77DFFP{prestige}&8] [&#4FC3F7{level}&8] {badge}{name} &8» &f{message}"
+  badge-font: "genrush:badges"
+  ranks:
+    owner:   { badge: "\uE100", color: "&#FF7A2F" }
+    admin:   { badge: "\uE101", color: "&#FF4D4D" }
+    mod:     { badge: "\uE102", color: "&#3D8BFF" }
+    helper:  { badge: "\uE103", color: "&#33DB74" }
+    builder: { badge: "\uE104", color: "&#FFB300" }
+    dragon:  { badge: "\uE109", color: "&#D23CFF" }
+    phoenix: { badge: "\uE108", color: "&#FF8A2A" }
+    wyvern:  { badge: "\uE107", color: "&#29D98B" }
+    golem:   { badge: "\uE106", color: "&#A9BD76" }
+    spirit:  { badge: "\uE105", color: "&#7FE3FF" }
+    default: { badge: "", color: "&7" }
 
 number-suffixes: ["", "k", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"]
 
@@ -21,19 +164,19 @@ slots:
   cost-formula: "25000 * 1.6^{times}"   # {times} = purchases made so far, {bought} = slots bought so far
   # extra slots by permission (genrush.slots.<key>), the best one counts
   permissions:
-    explorer: 5
-    delver: 10
-    slayer: 15
-    ascended: 25
-    slotlord: 40
+    spirit: 5
+    golem: 10
+    wyvern: 15
+    phoenix: 25
+    dragon: 40
 
 # sell bonus by permission (genrush.sell.<key>), the best one counts: 0.1 = +10%
 sell-multipliers:
-  explorer: 0.05
-  delver: 0.1
-  slayer: 0.15
-  ascended: 0.25
-  slotlord: 0.4
+  spirit: 0.05
+  golem: 0.1
+  wyvern: 0.15
+  phoenix: 0.25
+  dragon: 0.4
 
 menu:
   title: "&#FFB347&lGenerators"
@@ -47,6 +190,7 @@ menu:
       lore:
         - "&7Gens placed: &f{placed}&7/&f{slots}"
         - "&7Sell bonus: &fx{multiplier}"
+        - "&7Prestige: &f{prestige}"
         - "&7Balance: &a${balance}"
     buy:
       slot: 10
@@ -58,7 +202,7 @@ menu:
         - ""
         - "&7Cost: &a${gen_cost}"
         - "&eLeft-click &7to buy one"
-      commands: ["[player] gens buy 1"]
+      commands: ["[player] genrush:gens buy 1"]
     slots:
       slot: 12
       material: CHEST
@@ -69,7 +213,7 @@ menu:
         - ""
         - "&7Cost: &a${slot_cost}"
         - "&eClick &7to buy"
-      commands: ["[player] gens slots", "[player] gens"]
+      commands: ["[player] genrush:gens slots", "[player] genrush:gens"]
     upgradeall:
       slot: 14
       material: EXPERIENCE_BOTTLE
@@ -79,17 +223,32 @@ menu:
         - "&7until your money runs out."
         - ""
         - "&eClick &7to upgrade"
-      commands: ["[close]", "[player] gens upgradeall"]
+      commands: ["[close]", "[player] genrush:gens upgradeall"]
+    collector:
+      slot: 22
+      material: HOPPER
+      name: "&#FFB347&lCollector Hopper"
+      lore:
+        - "&7Place it where your gen drops"
+        - "&7flow in. It stores them for you."
+        - ""
+        - "&7Placed: &f{collectors}&7/&f{collector_max}"
+        - "&7Holding: &f{collector}"
+        - ""
+        - "&7Cost: &a${collector_cost}"
+        - "&eClick &7to buy one"
+      commands: ["[player] genrush:collector buy"]
     sell:
       slot: 16
       material: GOLD_INGOT
       name: "&#FFB347&lSell Drops"
       lore:
-        - "&7Sells every gen drop in your inventory."
+        - "&7Sells your collector, backpack and"
+        - "&7every gen drop in your inventory."
         - "&7Also: &f/sell"
         - ""
         - "&eClick &7to sell"
-      commands: ["[close]", "[player] sell"]
+      commands: ["[close]", "[player] genrush:sell"]
 
 messages:
   prefix: "&#FFB347&lGENS &8» &7"
@@ -108,5 +267,27 @@ messages:
   bought-gen: "Bought &f{amount}x {name}&7 for &a${cost}&7."
   slots-bought: "Bought &f+{amount}&7 gen slots for &a${cost}&7. You now have &f{slots}&7."
   slots-max: "&cYou already bought every slot."
-  sold: "Sold &f{amount}&7 drops for &a${money}&7 &8(x{multiplier})&7."
-  sell-nothing: "&cYou have no generator drops to sell."
+  sold: "Sold &f{amount}&7 items for &a${money}&7 &8(x{multiplier})&7."
+  sell-nothing: "&cYou have nothing to sell."
+  prestiged: "&#C77DFF&lPRESTIGE! &7You are now prestige &f{prestige}&7. Unlocked: {unlocks}"
+  autoprestige-on: "Auto prestige &aon&7."
+  autoprestige-off: "Auto prestige &coff&7."
+  autoprestige-no-permission: "&cYou can't use auto prestige."
+  credits: "You have &#FFD43B{credits} Credits&7. Spend them in &f/store&7, get more on &#FFB347store.gensrush.net&7."
+  credits-other: "&f{player}&7 has &#FFD43B{credits} Credits&7."
+  credits-received: "You received &#FFD43B{amount} Credits&7! You now have &#FFD43B{credits}&7. Spend them in &f/store&7."
+  store-bought: "Bought {product}&7 for &#FFD43B{price} Credits&7."
+  store-owned: "&cYou already own this."
+  store-locked: "&cYou already have this rank or a higher one."
+  store-limit: "&cYou can only buy this {limit} times."
+  store-not-enough: "&cYou need &f{cost} Credits&c (you have &f{balance}&c). Get more on &#FFB347store.gensrush.net&c."
+  collector-bought: "Bought a &#FFB347Collector Hopper&7 for &a${cost}&7. Place it where your gen drops flow in."
+  collector-placed: "Collector Hopper placed (&f{capacity}&7 space). &f{placed}&7/&f{max}&7 placed."
+  collector-limit: "&cYou can only place &f{max}&c Collector Hoppers."
+  collector-picked-up: "Picked up your Collector Hopper."
+  collector-info: "Collector Hoppers: &f{placed}&7/&f{max}&7 placed, holding &f{stored}&7/&f{capacity}&7. Buy one: &f/collector buy&7 (&a${cost}&7)."
+  collector-upgraded: "Collector upgraded to &f{capacity}&7 space for &a${cost}&7."
+  collector-max: "&cYour collector is already fully upgraded."
+  prestige-max: "&cYou are already at the highest prestige."
+  level-up: "&#FFD43B&lLEVEL UP! &7You are now level &f{level}&7."
+  prestige-level: "&cYou need to be level &f{level}&c to prestige (you are level &f{current}&c). &7Level up by mining and farming."

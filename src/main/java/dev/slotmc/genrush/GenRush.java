@@ -1,10 +1,19 @@
 package dev.slotmc.genrush;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import dev.slotmc.genrush.build.Paster;
+import dev.slotmc.genrush.gen.Collector;
+import dev.slotmc.genrush.store.Credits;
+import dev.slotmc.genrush.store.Store;
 import dev.slotmc.genrush.gen.Gens;
 import dev.slotmc.genrush.gen.Tiers;
+import dev.slotmc.genrush.tool.ToolMenus;
+import dev.slotmc.genrush.tool.Tools;
 import dev.slotmc.genrush.util.Menu;
 import dev.slotmc.genrush.util.Num;
 import dev.slotmc.genrush.util.Text;
+import dev.slotmc.genrush.zone.ZonePackets;
+import dev.slotmc.genrush.zone.Zones;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -17,8 +26,9 @@ import java.io.File;
 import java.util.Map;
 
 /**
- * GenRush: generators that drop items, sold for money (Vault). Builds every system, registers listeners
- * and commands, and runs the drop task. Other code reaches systems through {@code GenRush.get().<system>()}.
+ * GenRush: generators that drop items, sold for money (Vault), plus the packet-based mine and farm (zones)
+ * and prestige. Builds every system, registers listeners and commands, and runs the tasks.
+ * Other code reaches systems through {@code GenRush.get().<system>()}.
  */
 public final class GenRush extends JavaPlugin {
     private static GenRush instance;
@@ -26,6 +36,18 @@ public final class GenRush extends JavaPlugin {
     private Database db;
     private Tiers tiers;
     private Gens gens;
+    private Profiles profiles;
+    private Zones zones;
+    private Spawn spawn;
+    private Chat chat;
+    private Levels levels;
+    private Collector collector;
+    private Credits credits;
+    private Store store;
+    private Tools tools;
+    private ToolMenus toolMenus;
+    private final Paster paster = new Paster();
+    private ZonePackets packets;
     private Economy eco;
     private FileConfiguration gensCfg;
 
@@ -48,32 +70,67 @@ public final class GenRush extends JavaPlugin {
         db = new Database(this);
         tiers = new Tiers();
         gens = new Gens(this);
+        profiles = new Profiles(this);
+        zones = new Zones(this);
+        spawn = new Spawn(this);
+        tools = new Tools(this);
+        chat = new Chat(this);
+        levels = new Levels(this);
+        collector = new Collector(this);
+        credits = new Credits(this);
+        store = new Store(this);
+        toolMenus = new ToolMenus(this);
         reloadAll();
         gens.loadAll();
+        profiles.loadAll();
+        tools.loadAll();
+        collector.loadAll();
+        credits.loadAll();
 
         Bukkit.getPluginManager().registerEvents(gens, this);
+        Bukkit.getPluginManager().registerEvents(zones, this);
+        Bukkit.getPluginManager().registerEvents(spawn, this);
+        Bukkit.getPluginManager().registerEvents(tools, this);
+        Bukkit.getPluginManager().registerEvents(chat, this);
+        Bukkit.getPluginManager().registerEvents(collector, this);
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new Placeholders(this).register();
         Bukkit.getPluginManager().registerEvents(new Menu.Listen(), this);
+        packets = new ZonePackets(this);
+        PacketEvents.getAPI().getEventManager().registerListener(packets);
         Commands cmds = new Commands(this);
-        for (String c : new String[]{"gens", "sell", "gensadmin"}) {
+        for (String c : new String[]{"gens", "sell", "gensadmin", "mine", "farm", "prestige", "spawn", "pickaxe", "backpack", "autosell", "tokens", "keys", "autoprestige", "collector", "store", "credits"}) {
             var pc = getCommand(c);
             pc.setExecutor(cmds);
             pc.setTabCompleter(cmds);
         }
         gens.start();
+        zones.start();
+        spawn.start();
+        profiles.start();
+        tools.start();
+        for (var p : Bukkit.getOnlinePlayers()) tools.give(p);
+        Bukkit.getScheduler().runTaskTimer(this, paster::tick, 1, 1);
     }
 
     @Override
     public void onDisable() {
+        if (packets != null) PacketEvents.getAPI().getEventManager().unregisterListener(packets);
+        if (tools != null) tools.saveDirty();
+        if (collector != null) collector.saveDirty();
         if (db != null) db.close();
     }
 
-    /** Reloads config.yml and gens.yml. */
+    /** Reloads config.yml, gens.yml, zones.yml, tool.yml and store.yml. */
     public void reloadAll() {
         reloadConfig();
         gensCfg = YamlConfiguration.loadConfiguration(new File(getDataFolder(), "gens.yml"));
         Num.setSuffixes(getConfig().getStringList("number-suffixes"));
         tiers.load(gensCfg);
         gens.restart();
+        zones.load();
+        tools.load();
+        store.load();
+        paster.setPerTick(getConfig().getInt("paste-blocks-per-tick", 60000));
     }
 
     /** Sends config.yml messages.&lt;key&gt; with the prefix and placeholders. */
@@ -88,5 +145,16 @@ public final class GenRush extends JavaPlugin {
     public Database db() { return db; }
     public Tiers tiers() { return tiers; }
     public Gens gens() { return gens; }
+    public Profiles profiles() { return profiles; }
+    public Zones zones() { return zones; }
+    public Spawn spawn() { return spawn; }
+    public Tools tools() { return tools; }
+    public Chat chat() { return chat; }
+    public Levels levels() { return levels; }
+    public Collector collector() { return collector; }
+    public Credits credits() { return credits; }
+    public Store store() { return store; }
+    public ToolMenus toolMenus() { return toolMenus; }
+    public Paster paster() { return paster; }
     public Economy eco() { return eco; }
 }

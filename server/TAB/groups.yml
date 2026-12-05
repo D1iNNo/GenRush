@@ -1,0 +1,19 @@
+# Per LuckPerms primary group. tabprefix / tagprefix = the rank badge (ItemsAdder pack, font genrush:badges,
+# made by tools/badges), customtabname = the name in the rank colour (same colours as GenRush config.yml chat.ranks).
+_DEFAULT_:
+  tabprefix: ""
+  tagprefix: ""
+  customtabname: "&7%player%"
+  tabsuffix: "%luckperms-suffix%"
+  tagsuffix: "%luckperms-suffix%"
+
+owner: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#FF7A2F%player%" }
+admin: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#FF4D4D%player%" }
+mod: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#3D8BFF%player%" }
+helper: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#33DB74%player%" }
+builder: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#FFB300%player%" }
+dragon: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#D23CFF%player%" }
+phoenix: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#FF8A2A%player%" }
+wyvern: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#29D98B%player%" }
+golem: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#A9BD76%player%" }
+spirit: { tabprefix: "<white><font:genrush:badges></font></white> ", tagprefix: "<white><font:genrush:badges></font></white> ", customtabname: "&#7FE3FF%player%" }

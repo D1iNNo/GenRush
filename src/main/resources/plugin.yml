@@ -3,17 +3,55 @@ version: ${project.version}
 main: dev.slotmc.genrush.GenRush
 api-version: '1.21'
 author: SlotMC
-description: Generators that drop items you sell for money.
-depend: [Vault]
-softdepend: [Essentials]
+description: Generators, a packet-based mine and farm, an enchantable tool, and prestige.
+depend: [Vault, packetevents]
+softdepend: [Essentials, PlaceholderAPI, LuckPerms]
 
 commands:
   gens:
     description: Your generators, buy gens and slots, upgrade all.
     aliases: [gen, generators]
   sell:
-    description: Sell every generator drop in your inventory.
+    description: Sell your backpack, collector and every generator drop and mine / farm item in your inventory (/sell all works too).
     aliases: [sellall]
+  pickaxe:
+    description: The enchants of your tool, switch between pickaxe and hoe.
+    aliases: [pick, hoe, enchants, tool]
+  backpack:
+    description: Your backpack (sell all, upgrade).
+    aliases: [bp]
+  autosell:
+    description: Sell what you break straight away (needs a rank).
+    permission: genrush.autosell
+  collector:
+    description: Collector Hoppers (/collector buy). Place one where your gen drops flow into it.
+    aliases: [hopper, col]
+  store:
+    description: The Credit Shop (ranks and more for Credits).
+    aliases: [shop, donate]
+  credits:
+    description: Your Credits (buy them on store.gensrush.net).
+  autoprestige:
+    description: Prestige by itself as soon as you have the Level and money.
+    aliases: [autopres, ap]
+    permission: genrush.autoprestige
+  keys:
+    description: Keys found by Key Finder enchants.
+    aliases: [key]
+  tokens:
+    description: Your Tokens.
+    aliases: [token]
+  mine:
+    description: Pick the ore you mine (/mine tp to go there).
+    aliases: [mines]
+  farm:
+    description: Pick the crop you farm (/farm tp to go there).
+    aliases: [farms]
+  prestige:
+    description: Prestige to unlock better ores and crops.
+    aliases: [prestiges, pres]
+  spawn:
+    description: Back to spawn.
   gensadmin:
     description: GenRush admin.
     permission: genrush.admin
@@ -21,4 +59,10 @@ commands:
 
 permissions:
   genrush.admin:
+    default: op
+  genrush.autoprestige:
+    description: /autoprestige (everyone by default).
+    default: true
+  genrush.autosell:
+    description: /autosell (give it to ranks).
     default: op
